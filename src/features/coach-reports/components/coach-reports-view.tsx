@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Image as ImageIcon, Search, X } from "lucide-react";
 import { AppBackButton } from "@/ui/navigation/app-back-button";
+import { CoachLinkedStudentAvatar, type CoachLinkedStudentAvatarLoader } from "@/features/coach-clients/components/coach-linked-student-avatar";
 import type { CoachReportFilters, CoachReportItem, CoachReportSummary } from "../data/coach-reports-repository";
 import type { CoachReportsState } from "../hooks/use-coach-reports";
 import styles from "./coach-reports-view.module.css";
@@ -34,9 +35,9 @@ function usePhotoUrls(items: readonly CoachReportItem[], download: (item: CoachR
   }, [items, download]);
   return urls;
 }
-function ReportRow({ report, now, selected, onOpen }: { report: CoachReportSummary; now: string; selected: boolean; onOpen: () => void }) {
+function ReportRow({ report, now, selected, onOpen, coachId, loadStudentAvatar }: { report: CoachReportSummary; now: string; selected: boolean; onOpen: () => void; coachId: string; loadStudentAvatar: CoachLinkedStudentAvatarLoader }) {
   return <button className={styles.report + (!report.reviewedAt ? " " + styles.pendingRow : "")} type="button" aria-current={selected ? "true" : undefined} onClick={onOpen}>
-    <span className={styles.avatar}>{initials(report.studentName)}{!report.reviewedAt && <i />}</span>
+    <span className={styles.avatarWrap}><CoachLinkedStudentAvatar coachId={coachId} episodeId={report.episodeId} className={styles.avatar} loadAvatar={loadStudentAvatar}>{initials(report.studentName)}</CoachLinkedStudentAvatar>{!report.reviewedAt && <i />}</span>
     <span className={styles.reportName}>{report.studentName}</span><span className={styles.reportDate}>{relative(report.sentAt, now)}</span>
     <span className={styles.reportMeta}>{report.kind === "photos" ? <ImageIcon size={14} /> : <FileText size={14} />}
       <span>{title(report.kind)} · <span className={report.itemCount ? "" : styles.zero}>{report.itemCount
@@ -45,13 +46,14 @@ function ReportRow({ report, now, selected, onOpen }: { report: CoachReportSumma
     <span className={styles.reportStatus}><span className={styles.chip + " " + (report.reviewedAt ? styles.muted : styles.warn)}>{report.reviewedAt ? "Revisado" : "Pendiente"}</span></span>
   </button>;
 }
-export function CoachReportsView({ state, onBack, onCloseDetail, onRetry, onOpen, onReview, onFilter, onLoadMore, onStudentRecord, onDownload }: {
+export function CoachReportsView({ state, coachId, loadStudentAvatar, onBack, onCloseDetail, onRetry, onOpen, onReview, onFilter, onLoadMore, onStudentRecord, onDownload }: {
   readonly state: CoachReportsState; readonly onBack: () => void; readonly onCloseDetail: () => void;
+  readonly coachId: string; readonly loadStudentAvatar: CoachLinkedStudentAvatarLoader;
   readonly onRetry: () => void; readonly onOpen: (id: string) => void; readonly onReview: (reviewed: boolean) => Promise<boolean>;
   readonly onFilter: (filters: CoachReportFilters) => void; readonly onLoadMore: () => void;
   readonly onStudentRecord: (episodeId: string) => void; readonly onDownload: (item: CoachReportItem) => Promise<Blob>;
 }) {
-  const [status, setStatus] = useState<Status>("pending"), [kind, setKind] = useState<Kind>(null);
+  const [status, setStatus] = useState<Status>("all"), [kind, setKind] = useState<Kind>(null);
   const [query, setQuery] = useState(""), [tab, setTab] = useState<"report" | "compare">("report");
   const [pose, setPose] = useState<string | null>(null), [viewer, setViewer] = useState<number | null>(null);
   const [wide, setWide] = useState(false), [pinned, setPinned] = useState<string | null>(null);
@@ -112,10 +114,10 @@ export function CoachReportsView({ state, onBack, onCloseDetail, onRetry, onOpen
   const shown = viewer === null ? null : photos[viewer];
   return <section ref={root} className={styles.view + (detail ? " " + styles.hasDetail : "")} aria-label="Reportes de alumnos">
     <div className={styles.listPane} hidden={!!detail && !wide}><div className={styles.listInner}>
-      <AppBackButton onBack={onBack} label="Volver al panel" />
+      <div className={styles.backRow}><AppBackButton onBack={onBack} label="Volver al panel" /></div>
       <div className={styles.heading}><h2>Reportes de alumnos</h2><p>Fotos de progreso y documentos que tus alumnos compartieron contigo.</p></div>
       <div className={styles.filters}>
-        <div className={styles.tabs} role="group" aria-label="Estado de reportes">{(["pending", "reviewed", "all"] as const).map((value) =>
+        <div className={styles.tabs} role="group" aria-label="Estado de reportes">{(["all", "pending", "reviewed"] as const).map((value) =>
           <button type="button" key={value} aria-pressed={status === value} onClick={() => { setStatus(value); setPinned(null); onFilter({ status: value, kind, query }); onCloseDetail(); }}>
             {value === "pending" ? "Pendientes" : value === "reviewed" ? "Revisados" : "Todos"}
             {value !== "all" && <span className={value === "pending" ? styles.countPending : styles.count}>{value === "pending" ? state.pendingCount : state.reviewedCount}</span>}</button>)}</div>
@@ -131,13 +133,13 @@ export function CoachReportsView({ state, onBack, onCloseDetail, onRetry, onOpen
       {state.phase === "ready" && !filtered.length && <p className={styles.empty}>{status === "pending" && !kind && !query ? "Estás al día: no tienes reportes pendientes." : "No hay reportes con estos filtros."}</p>}
       {[...groups].map(([label, reports]) => <div key={label}><h3 className={styles.groupTitle}>{label}</h3>
         <div className={styles.list}>{reports.map((report) => <div key={report.id} data-report-id={report.id}>
-          <ReportRow report={report} now={now} selected={detail?.id === report.id} onOpen={() => open(report.id)} /></div>)}</div></div>)}
+          <ReportRow report={report} now={now} selected={detail?.id === report.id} onOpen={() => open(report.id)} coachId={coachId} loadStudentAvatar={loadStudentAvatar} /></div>)}</div></div>)}
       {state.hasMore && <button type="button" className={styles.action} disabled={state.loadingMore} onClick={onLoadMore}>
         {state.loadingMore ? "Cargando…" : "Cargar más reportes"}</button>}
     </div></div>
     <div className={styles.detailPane} hidden={!detail && !wide}>{detail ? <>
       <div className={styles.detailHead}><div className={styles.mobileBack} ref={detailBack}><AppBackButton onBack={onCloseDetail} label="Reportes de alumnos" /></div>
-        <div className={styles.person}><span className={styles.avatar}>{initials(detail.studentName)}</span><div><h2>{detail.studentName}</h2>
+        <div className={styles.person}><CoachLinkedStudentAvatar coachId={coachId} episodeId={detail.episodeId} className={styles.avatar} loadAvatar={loadStudentAvatar}>{initials(detail.studentName)}</CoachLinkedStudentAvatar><div><h2>{detail.studentName}</h2>
           <p>{title(detail.kind)} · recibido el {date(detail.sentAt)}, {TIME.format(new Date(detail.sentAt))}</p>
           <span className={styles.chip + " " + (detail.reviewedAt ? styles.ok : styles.warn)}>{detail.reviewedAt ? "Revisado el " + date(detail.reviewedAt) : "Pendiente"}</span></div></div>
         <button className={styles.studentLink} type="button" onClick={() => onStudentRecord(detail.episodeId)}>Ver ficha del alumno ›</button></div>

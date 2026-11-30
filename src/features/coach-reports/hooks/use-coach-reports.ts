@@ -33,7 +33,7 @@ const EMPTY: CoachReportsState = Object.freeze({
   saving: false, pendingCount: 0, reviewedCount: 0, hasMore: false,
   loadingMore: false, nextOffset: 0, detailPhase: "idle", issue: null,
 });
-const DEFAULT_FILTERS: CoachReportFilters = { status: "pending", kind: null, query: "" };
+const DEFAULT_FILTERS: CoachReportFilters = { status: "all", kind: null, query: "" };
 
 function message(error: unknown) {
   if (error instanceof CoachReportsError && error.code === "forbidden") {
