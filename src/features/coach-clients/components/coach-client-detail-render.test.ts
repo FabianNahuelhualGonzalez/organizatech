@@ -12,6 +12,7 @@ requireComponent.extensions[".css"] = (module, filename) => {
   module.exports = Object.fromEntries([...readFileSync(filename, "utf8").matchAll(/\.([a-zA-Z][\w-]*)/g)].map((match) => [match[1], match[1]]));
 };
 const { CoachClientDetailSheet } = requireComponent("./coach-client-detail-sheet.tsx") as typeof import("./coach-client-detail-sheet");
+const { CoachLinkedStudentAvatar } = requireComponent("./coach-linked-student-avatar.tsx") as typeof import("./coach-linked-student-avatar");
 const { CoachClientDetailContent } = requireComponent("./coach-client-detail-content.tsx") as typeof import("./coach-client-detail-content");
 const { CoachClientCodeCard } = requireComponent("./coach-client-code-card.tsx") as typeof import("./coach-client-code-card");
 const { CoachClientCodeButton } = requireComponent("./coach-client-code-button.tsx") as typeof import("./coach-client-code-button");
@@ -56,6 +57,15 @@ function inactive(): Extract<CoachClientDetailView, { state: "inactive" }> {
     statusDescription: "Ya no entrena contigo", actionLabel: "Volver a vincular", canAct: true, message: null,
     facts: { linkedOnLabel: "Vínculo histórico provisto", unlinkedOnLabel: "Baja provista" }, historyNote: "Nota histórica autorizada" };
 }
+
+test("detail header uses the avatar only for the active linked episode", () => {
+  for (const view of [active(), pending(), inactive()]) {
+    const { tree } = capture(CoachClientDetailSheet, { ...focus, coachId: "coach-id", loadStudentAvatar: async () => null, view, confirmation: null, actions: {} });
+    const avatars = elements(tree).filter((element) => element.type === CoachLinkedStudentAvatar);
+    assert.equal(avatars.length, view.state === "active" ? 1 : 0);
+    if (view.state === "active") assert.equal(avatars[0].props.episodeId, view.id);
+  }
+});
 function confirmation(state: "active" | "pending" = "active"): CoachClientUnlinkConfirmationView {
   const base = { id: `client-${state}`, isOpen: true, isBusy: false, canConfirm: true, message: null };
   return state === "active" ? { ...base, state, subjectLabel: "Nombre consentido" } : { ...base, state };
@@ -80,15 +90,26 @@ test("pending mobile actions stack full-width and detail scroll remains viewport
   const detailCss = readFileSync("src/features/coach-clients/components/coach-client-detail-sheet.module.css", "utf8");
   assert.match(codeCss, /@container \(max-width: 430px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)[\s\S]*width: 100%;[\s\S]*white-space: normal/);
   assert.match(detailCss, /\.detailLayer \{[^}]*position: fixed;[^}]*overflow: hidden;/);
+  assert.match(detailCss, /\.detailLayer \{[^}]*z-index: 100;/);
   assert.match(detailCss, /\.body \{[^}]*overflow-x: hidden;[^}]*overflow-y: auto;[^}]*overscroll-behavior: contain;/);
 });
 
 test("active without a cycle remains active and unavailable cycle destination cannot navigate", () => {
   let opened = 0;
   const { markup, tree } = capture(CoachClientDetailContent, { view: active(), disabled: false, actions: { onOpenCycle: () => { opened++; } } });
-  assert.match(markup, /ACTIVO/); assert.doesNotMatch(markup, /PENDIENTE|Entrenando con ciclo vigente|SU CÓDIGO/);
+  assert.match(markup, /CONSULTANDO/); assert.doesNotMatch(markup, /PENDIENTE|Entrenando con ciclo vigente|SU CÓDIGO/);
   const cycle = buttons(tree)[0]; assert.equal(cycle.props.disabled, true); assert.equal(cycle.props.onClick, undefined); assert.equal(opened, 0);
   assert.match(markup, /data-known="false">—/);
+});
+
+test("workout presence is distinct from the green linked relationship", () => {
+  const training = capture(CoachClientDetailContent, { view: { ...active(), isTraining: true,
+    statusDescription: "Vínculo activo" }, disabled: false, actions: {} }).markup;
+  const away = capture(CoachClientDetailContent, { view: { ...active(), isTraining: false,
+    statusDescription: "Vínculo activo" }, disabled: false, actions: {} }).markup;
+  assert.match(training, /data-state="training"[^>]*>.*ACTIVO/);
+  assert.match(away, /data-state="away"[^>]*>.*AUSENTE/);
+  assert.match(away, /Vínculo activo/);
 });
 
 test("active cycle requires both an explicit capability and callback then forwards only the stable client id", () => {
@@ -99,6 +120,16 @@ test("active cycle requires both an explicit capability and callback then forwar
   assert.deepEqual(calls, ["client-active"]);
   const noRoute = capture(CoachClientDetailContent, { view, disabled: false, actions: {} });
   assert.equal(buttons(noRoute.tree)[0].props.disabled, true);
+});
+
+test("active student opens the authorized record through the existing single button", () => {
+  const opened: string[] = [];
+  const { tree, markup } = capture(CoachClientDetailContent, { view: active(), disabled: false,
+    actions: { onOpenRecord: (id) => opened.push(id) } });
+  assert.equal((markup.match(/Abrir ficha del alumno/g) ?? []).length, 1);
+  assert.equal(buttons(tree).filter((button) => button.props.onClick).length, 1);
+  buttons(tree)[0].props.onClick?.(click);
+  assert.deepEqual(opened, ["client-active"]);
 });
 
 test("inactive uses only authorized historical facts and relink emits the exact email, not a mutation", () => {

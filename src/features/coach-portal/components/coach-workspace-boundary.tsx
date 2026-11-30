@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { CoachAddClientSheet } from "@/features/coach-clients/components/coach-add-client-sheet";
 import { CoachClientDetailSheet } from "@/features/coach-clients/components/coach-client-detail-sheet";
+import { CoachStudentRoutineSummary } from "@/features/coach-clients/components/coach-student-routine-summary";
 import { CoachClientsView } from "@/features/coach-clients/components/coach-clients";
+import { loadCoachLinkedStudentAvatar } from "../data/coach-linked-student-avatar";
 import { CoachChatComingSoonSheet } from "@/features/coach-dashboard/components/coach-chat-coming-soon-sheet";
 import { CoachDashboardView } from "@/features/coach-dashboard/components/coach-dashboard";
+import { CoachAlertsCard } from "@/features/coach-dashboard/components/coach-alerts-card";
 import { CoachCommercialStudent } from "@/features/coach-dashboard/commercial/components/coach-commercial-student";
 import { CoachReportsView } from "@/features/coach-reports/components/coach-reports-view";
+import { CoachStudentRecord } from "@/features/coach-student-record/components/coach-student-record";
 import { useCoachWorkspaceController } from "../hooks/use-coach-workspace-controller";
+import { useCoachStudentRoutineSummary } from "../hooks/use-coach-student-routine-summary";
 
 import styles from "./coach-workspace-boundary.module.css";
 
@@ -23,6 +28,7 @@ export function CoachWorkspaceBoundary({
   coachName,
   identityGeneration,
   onOpenCalendar,
+  onOpenEvaluations,
   clientOpenRequest,
   onClientOpenRequestConsumed,
 }: {
@@ -30,6 +36,7 @@ export function CoachWorkspaceBoundary({
   readonly coachName: string;
   readonly identityGeneration: number | null;
   readonly onOpenCalendar: () => void;
+  readonly onOpenEvaluations: () => void;
   readonly clientOpenRequest: {
     readonly ownerUserId: string;
     readonly episodeId: string;
@@ -42,6 +49,9 @@ export function CoachWorkspaceBoundary({
   }) => void;
 }) {
   const controller = useCoachWorkspaceController({ userId, coachName, identityGeneration });
+  const routineSummary = useCoachStudentRoutineSummary(userId,
+    controller.detail?.state === "active" ? controller.detail.id : null);
+  const [recordEpisodeId, setRecordEpisodeId] = useState<string | null>(null);
   const backgroundRef = useRef<HTMLDivElement>(null);
   const chatTriggerRef = useRef<HTMLElement>(null);
   const addTriggerRef = useRef<HTMLElement>(null);
@@ -92,22 +102,26 @@ export function CoachWorkspaceBoundary({
   return (
     <div className={styles.workspace}>
       <div className={styles.content} ref={backgroundRef}>
-        {!controller.available ? (
+        {recordEpisodeId ? <CoachStudentRecord key={recordEpisodeId} coachId={userId}
+          episodeId={recordEpisodeId} onSendEvaluation={onOpenEvaluations}
+          onBack={() => { setRecordEpisodeId(null); controller.actions.openClient(recordEpisodeId); }} /> : null}
+        {!recordEpisodeId && !controller.available ? (
           <p className={styles.unavailable} role="status">
             Los datos del Panel Coach no están disponibles en esta sesión.
           </p>
         ) : null}
-        {controller.screen === "dashboard" ? (
+        {!recordEpisodeId && (controller.screen === "dashboard" ? (
           <CoachDashboardView
             view={controller.dashboardView}
             actions={{
               onManageRates: controller.available ? () => controller.actions.openClients("active") : undefined,
               onPortfolio: controller.available ? {
                 active: () => controller.actions.openClients("active"),
+                alert: controller.actions.openAlerts,
                 pending: () => controller.actions.openClients("pending"),
                 inactive: () => controller.actions.openClients("inactive"),
               } : undefined,
-              onAlert: controller.commercial.snapshot.portfolio ? openCommercialStudent : undefined,
+              onAlert: controller.available ? openCommercialStudent : undefined,
               onSelectMonth: controller.commercial.snapshot.portfolio ? controller.actions.selectMonth : undefined,
               onRenewal: controller.commercial.snapshot.portfolio ? openCommercialStudent : undefined,
               onLoadMoreCommercial: () => { void controller.commercial.loadMoreItems(); },
@@ -121,8 +135,17 @@ export function CoachWorkspaceBoundary({
               onReports: controller.available ? controller.actions.openReports : undefined,
             }}
           />
+        ) : controller.screen === "alerts" ? (
+          <section className={styles.alertsScreen} aria-label="Alumnos en alerta">
+            <button type="button" className={styles.back} onClick={controller.actions.openDashboard}>← Volver al panel</button>
+            <h2>Alumnos en alerta</h2>
+            <CoachAlertsCard view={controller.dashboardView.alerts} showAdd={false} onAlert={openCommercialStudent}
+              onViewAlerts={controller.attentionBusy ? undefined : controller.actions.loadMoreAttention} />
+          </section>
         ) : controller.screen === "clients" ? (
           <CoachClientsView
+            coachId={userId}
+            loadStudentAvatar={loadCoachLinkedStudentAvatar}
             view={controller.clientsView}
             actions={{
               onBack: controller.actions.openDashboard,
@@ -136,12 +159,19 @@ export function CoachWorkspaceBoundary({
         ) : (
           <CoachReportsView
             state={controller.reports.state}
-            onBack={controller.actions.openDashboard}
+            coachId={userId}
+            loadStudentAvatar={loadCoachLinkedStudentAvatar}
+            onBack={() => { controller.reports.close(); controller.actions.openDashboard(); }}
+            onCloseDetail={controller.reports.close}
             onRetry={() => { void controller.reports.reload(); }}
             onOpen={(reportId) => { void controller.reports.open(reportId); }}
+            onReview={controller.reports.review}
+            onFilter={controller.reports.setFilters}
+            onLoadMore={() => { void controller.reports.loadMore(); }}
+            onStudentRecord={(episodeId) => { setRecordEpisodeId(episodeId); }}
             onDownload={controller.reports.download}
           />
-        )}
+        ))}
       </div>
 
       <CoachChatComingSoonSheet
@@ -169,8 +199,13 @@ export function CoachWorkspaceBoundary({
           },
         }}
       />
-      {controller.detail ? (
+      {!recordEpisodeId && controller.detail ? (
         <CoachClientDetailSheet
+          coachId={userId}
+          loadStudentAvatar={loadCoachLinkedStudentAvatar}
+          routineSummaryContent={controller.detail.state === "active" ? <CoachStudentRoutineSummary
+            cycle={routineSummary?.cycle ?? null} hasMore={routineSummary?.hasMore ?? false}
+            state={routineSummary?.state ?? "loading"} /> : undefined}
           view={controller.detail}
           confirmation={controller.confirmation}
           backgroundRef={backgroundRef}
@@ -202,6 +237,10 @@ export function CoachWorkspaceBoundary({
           ) : <p role="status">Ficha comercial no disponible.</p> : undefined}
           actions={{
             onCancelDetail: controller.actions.closeClient,
+            onOpenRecord: (id) => {
+              controller.actions.closeClient();
+              setRecordEpisodeId(id);
+            },
             onCopyCode: controller.actions.copyInvitationCode,
             onShareCode: controller.actions.shareInvitationCode,
             onResend: controller.actions.resendOrRegenerate,

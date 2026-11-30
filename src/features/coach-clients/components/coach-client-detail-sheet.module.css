@@ -1,6 +1,8 @@
-.detailLayer { position: fixed; inset: 0; z-index: 20; min-width: 0; overflow: hidden; }
+.detailLayer { position: fixed; inset: 0; z-index: 100; min-width: 0; overflow: hidden; }
+.confirmationLayer { position: fixed; inset: 0; z-index: 110; }
 .header { flex: none; display: flex; align-items: center; gap: 12px; padding: 13px 16px 14px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .avatar { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .08); font-size: 15px; font-weight: 700; }
+.avatar img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .avatar[data-state="inactive"] { background: rgba(255, 255, 255, .04); color: rgba(255, 255, 255, .55); }
 .heading { flex: 1; min-width: 0; }
 .heading h2 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
@@ -14,6 +16,9 @@
 .chip { flex: none; display: flex; align-items: center; gap: 5px; font-size: 9px; font-weight: 700; padding: 5px 8px; border-radius: 20px; }
 .chip > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .chip[data-state="active"] { color: #4ade80; background: rgba(74, 222, 128, .14); }
+.chip[data-state="training"] { color: #4ade80; background: rgba(74, 222, 128, .14); }
+.chip[data-state="away"] { color: rgba(255, 255, 255, .62); background: rgba(255, 255, 255, .1); }
+.statusLine p[data-link-active="true"] { color: #4ade80; font-weight: 700; }
 .chip[data-state="pending"] { color: #fbbf24; background: rgba(251, 191, 36, .14); }
 .chip[data-state="inactive"] { color: rgba(255, 255, 255, .62); background: rgba(255, 255, 255, .1); }
 .facts { border: 1px solid rgba(255, 255, 255, .14); border-radius: 13px; overflow: hidden; margin: 0 0 16px; }
@@ -26,6 +31,9 @@
 .cycleCopy { flex: 1; min-width: 0; }
 .cycleTitle { display: block; font-size: 12.5px; font-weight: 700; }
 .cycleLabel { display: block; margin-top: 3px; font-size: 10px; color: rgba(255, 255, 255, .55); overflow-wrap: anywhere; }
+.routineSummary { display: grid; gap: 7px; margin: 0 0 16px; padding: 14px; border: 1px solid rgba(143, 178, 255, .26); border-radius: 13px; color: #fff; font-size: 12px; }
+.routineSummary > span { color: rgba(255, 255, 255, .67); line-height: 1.4; }
+.routineSummary > button { min-height: 44px; padding: 8px 12px; margin-top: 4px; border: 1px solid rgba(143, 178, 255, .65); border-radius: 9px; color: #fff; background: #183451; font: inherit; cursor: pointer; }
 .note { margin: 0 0 14px; padding: 14px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 13px; color: rgba(255, 255, 255, .6); font-size: 10.5px; line-height: 1.55; }
 .danger { width: 100%; min-width: 44px; min-height: 50px; padding: 8px 12px; border: 1px solid rgba(248, 113, 113, .4); border-radius: 12px; background: transparent; color: #f87171; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .cycle:disabled, .close:disabled, .danger:disabled { cursor: default; }

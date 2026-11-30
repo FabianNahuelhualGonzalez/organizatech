@@ -50,6 +50,7 @@ export type CoachClientDetailView =
       readonly state: "active";
       readonly identity: CoachClientAuthorizedIdentity;
       readonly facts: { readonly linkedOnLabel: string | null; readonly lastTrainingLabel: string | null; readonly sessionsLabel: string | null };
+      readonly isTraining?: boolean | null;
       /** An active relationship does not imply a cycle exists or a route is authorized. */
       readonly cycle: { readonly label: string | null; readonly canOpen: boolean } | null;
     })
@@ -74,6 +75,7 @@ export type CoachClientUnlinkConfirmationView =
 export interface CoachClientDetailActions {
   readonly onCancelDetail?: () => void;
   readonly onOpenCycle?: (id: string) => void;
+  readonly onOpenRecord?: (id: string) => void;
   readonly onCopyCode?: (id: string) => void;
   readonly onShareCode?: (id: string) => void;
   readonly onResend?: (id: string) => void;
@@ -85,10 +87,13 @@ export interface CoachClientDetailActions {
 }
 
 export interface CoachClientDetailSheetProps extends CoachOverlayFocusProps {
+  readonly coachId?: string;
+  readonly loadStudentAvatar?: import("./coach-linked-student-avatar").CoachLinkedStudentAvatarLoader;
   readonly view: CoachClientDetailView;
   readonly confirmation: CoachClientUnlinkConfirmationView | null;
   readonly actions: CoachClientDetailActions;
   readonly commercialContent?: ReactNode;
+  readonly routineSummaryContent?: ReactNode;
 }
 
 export interface CoachClientUnlinkConfirmationProps extends CoachOverlayFocusProps {
