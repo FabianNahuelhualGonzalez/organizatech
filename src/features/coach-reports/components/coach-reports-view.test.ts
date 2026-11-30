@@ -51,3 +51,30 @@ test("el detalle requiere revisión explícita y conserva el mensaje vacío", ()
   assert.match(html, /Ver ficha del alumno/);
   assert.match(html, /sin archivos adjuntos/);
 });
+
+test("la anamnesis respondida muestra preguntas y respuestas en reportes", () => {
+  const questionId = "80000000-0000-4000-8000-000000000008";
+  const current = state(true);
+  const evaluation = {
+    id, sendBatchId: "70000000-0000-4000-8000-000000000007",
+    studentName: "Fabian Nahuelhual prueba",
+    snapshot: { templateOriginId: "60000000-0000-4000-8000-000000000006",
+      name: "Anamnesis deportiva", sensitive: true,
+      questions: [{ id: questionId, text: "Lesiones", mode: "text" as const, required: true }] },
+    status: "completed" as const, sentAt: "2026-10-01T12:00:00.000Z", dueAt: null,
+    completedAt: "2026-10-08T12:00:00.000Z", consentConfirmed: true,
+    answers: { [questionId]: "Sin lesiones" }, canMutate: false, canRemind: false,
+    reminderCount: 0, lastReminderAt: null,
+  };
+  const html = renderToStaticMarkup(createElement(CoachReportsView, {
+    ...props, state: { ...current,
+      reports: [{ ...current.reports[0]!, kind: "evaluation", evaluationName: "Anamnesis deportiva" }],
+      detail: { ...current.detail!, kind: "evaluation", items: [], evaluation },
+    },
+  }));
+  assert.match(html, /Evaluaciones/);
+  assert.match(html, /Anamnesis deportiva · Respondida/);
+  assert.match(html, /Lesiones/);
+  assert.match(html, /Sin lesiones/);
+  assert.match(html, /Marcar como revisado/);
+});
