@@ -29,12 +29,16 @@ function state(detail = false): CoachReportsState {
       sentAt: "2026-10-08T12:00:00.000Z", reviewedAt: null, message: null, items: [] } : null,
   };
 }
-const props = { onBack: () => {}, onCloseDetail: () => {}, onRetry: () => {}, onOpen: () => {},
+const props = { coachId: "10000000-0000-4000-8000-000000000004", loadStudentAvatar: async () => null,
+  onBack: () => {}, onCloseDetail: () => {}, onRetry: () => {}, onOpen: () => {},
   onReview: async () => true, onFilter: () => {}, onLoadMore: () => {}, onStudentRecord: () => {},
   onDownload: async (_item: CoachReportItem) => new Blob([]) };
 test("la bandeja separa nombre y tipo y presenta filtros y ausencia de adjuntos", () => {
   const html = renderToStaticMarkup(createElement(CoachReportsView, { ...props, state: state() }));
   assert.match(html, /Pendientes/);
+  assert.ok(html.indexOf("Todos</button>") < html.indexOf("Pendientes") && html.indexOf("Pendientes") < html.indexOf("Revisados"));
+  assert.match(html, /aria-pressed="true">Todos<\/button>/);
+  assert.match(html, /Volver al panel<\/span><\/button><\/div>/);
   assert.match(html, /Buscar alumno/);
   assert.match(html, /Fabian Nahuelhual prueba<\/span>/);
   assert.match(html, /Fotos de progreso · <span class="zero">Sin archivos/);

@@ -159,6 +159,8 @@ export function CoachWorkspaceBoundary({
         ) : (
           <CoachReportsView
             state={controller.reports.state}
+            coachId={userId}
+            loadStudentAvatar={loadCoachLinkedStudentAvatar}
             onBack={() => { controller.reports.close(); controller.actions.openDashboard(); }}
             onCloseDetail={controller.reports.close}
             onRetry={() => { void controller.reports.reload(); }}
