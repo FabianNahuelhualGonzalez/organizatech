@@ -192,7 +192,7 @@ try {
   await admin.query(sql("20261126200839_coach_student_evaluation_read_v1.sql"));
   await admin.query(sql("20261126200850_progress_photo_individual_sharing_v1.sql"));
   await admin.query(sql("20261126200900_coach_student_training_read_v1.sql"));
-  await admin.query(sql("20261128143000_coach_reports_review_and_compare_v1.sql"));
+  await admin.query(sql("20261128121403_20261128143000_coach_reports_review_and_compare_v1.sql"));
   // Test-only wrappers emulate a Storage policy and the public Coach report
   // reader without exposing the private schema to authenticated clients.
   await admin.query(`

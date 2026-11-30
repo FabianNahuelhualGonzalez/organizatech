@@ -40,7 +40,7 @@ test("las entregas de correo siguen siendo privadas e idempotentes", () => {
 });
 
 test("rediseño de reportes separa lectura y revisión sin relajar permisos", () => {
-  const update = readFileSync("supabase/migrations/20261128143000_coach_reports_review_and_compare_v1.sql", "utf8");
+  const update = readFileSync("supabase/migrations/20261128121403_20261128143000_coach_reports_review_and_compare_v1.sql", "utf8");
   assert.match(update, /create or replace function public\.get_own_coach_progress_report/);
   assert.match(update, /create or replace function public\.set_own_coach_progress_report_reviewed/);
   assert.match(update, /create or replace function public\.get_previous_own_coach_photo_report/);
