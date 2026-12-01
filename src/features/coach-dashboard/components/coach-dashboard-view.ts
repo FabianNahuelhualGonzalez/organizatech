@@ -4,6 +4,7 @@
  * null means unknown, not zero. Productive consumers still supply every fact.
  */
 export type CoachDashboardTone = "neutral" | "accent" | "ok" | "pending" | "error";
+import type { CoachFinanceDetailKind } from "../data/coach-finance-detail";
 export type CoachPortfolioFilter = "active" | "alert" | "pending" | "inactive";
 export type CoachPortfolioActions = Readonly<Partial<Record<CoachPortfolioFilter, () => void>>>;
 export type CoachRenewalState = "renewed" | "pending" | "declined";
@@ -132,6 +133,7 @@ export interface CoachDashboardViewModel {
 
 export interface CoachDashboardActions {
   readonly onManageRates?: () => void;
+  readonly onFinanceDetail?: (kind: CoachFinanceDetailKind) => void;
   /** Each destination is authorized independently; no generic catch-all handler. */
   readonly onPortfolio?: CoachPortfolioActions;
   readonly onAlert?: (id: string) => void;

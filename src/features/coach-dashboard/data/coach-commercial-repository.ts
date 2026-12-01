@@ -7,6 +7,7 @@ import { paidRpcEnvelope, paidUuid } from "@/features/coach-clients/data/coach-p
 import { CoachCommercialError, type CoachCommercialCommand, type CoachCommercialErrorCode } from "./coach-commercial-contract";
 import { mapCoachCommercialCommand, mapCoachCommercialOverview, mapCoachCommercialPage,
   mapCoachCommercialPortfolio, mapCoachCommercialReceipt } from "./coach-commercial-validation";
+import { parseCoachFinanceDetailPage, type CoachFinanceDetailKind } from "./coach-finance-detail";
 
 function sanitize(error: unknown): CoachCommercialError {
   if (error instanceof CoachCommercialError) return new CoachCommercialError(error.code);
@@ -36,7 +37,8 @@ export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInpu
 
   async function call(name: "read_own_coach_commercial" | "read_own_coach_commercial_overview"
     | "read_own_coach_commercial_overview_v2"
-    | "read_own_coach_commercial_page" | "read_own_coach_commercial_operation" | "write_own_coach_commercial",
+    | "read_own_coach_commercial_page" | "read_own_coach_commercial_operation" | "write_own_coach_commercial"
+    | "read_own_coach_finance_detail",
     args: Readonly<Record<string, string | number | null>>, signal?: AbortSignal): Promise<unknown> {
     try {
       return await withCoachInvitationsDeadline(async (deadlineSignal, assertActive) => {
@@ -60,6 +62,12 @@ export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInpu
   }
 
   return Object.freeze({
+    async readFinanceDetail(kind: CoachFinanceDetailKind, offset = 0, signal?: AbortSignal) {
+      if (!["unpaid", "started", "renewals"].includes(kind) || !Number.isSafeInteger(offset)
+        || offset < 0 || offset > 10000) throw new CoachCommercialError("invalid_input");
+      return parseCoachFinanceDetailPage(await call("read_own_coach_finance_detail",
+        { p_kind: kind, p_offset: offset, p_limit: 20 }, signal));
+    },
     async read(signal?: AbortSignal) {
       try { return mapCoachCommercialOverview(await call("read_own_coach_commercial_overview_v2", {}, signal)); }
       catch (error) {

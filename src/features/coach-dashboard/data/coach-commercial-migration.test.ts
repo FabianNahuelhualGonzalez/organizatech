@@ -13,6 +13,19 @@ const filename = "20261005000000_coach_commercial_portfolio_v1.sql";
 const source = readFileSync(`supabase/migrations/${filename}`, "utf8");
 const pageSource = readFileSync("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql", "utf8");
 const financialSource = readFileSync("supabase/migrations/20261201124846_coach_commercial_financial_summary_v1.sql", "utf8");
+const detailSource = readFileSync("supabase/migrations/20261201193000_coach_finance_details_v1.sql", "utf8");
+
+test("financial detail is read-only, owner-scoped and matches the three overview predicates", () => {
+  assert.match(detailSource, /v_owner uuid := private\.lock_coach_invitation_owner\(\)/);
+  assert.match(detailSource, /p_kind not in \('unpaid', 'started', 'renewals'\)/);
+  assert.match(detailSource, /p\.starts_on <= v_today and p\.paid_at is null/);
+  assert.match(detailSource, /p\.starts_on >= v_month and p\.starts_on <= v_today/);
+  assert.match(detailSource, /a\.status = 'active'/);
+  assert.match(detailSource, /latest\.ends_before > v_today and latest\.ends_before <= v_today \+ 30/);
+  assert.match(detailSource, /revoke all on function public\.read_own_coach_finance_detail\(text,integer,integer\)/);
+  assert.doesNotMatch(detailSource, /pg_catalog\.coalesce\(/);
+  assert.doesNotMatch(detailSource, /(?:insert into|update|delete from)\s+(?:public|private)\./i);
+});
 
 test("financial summary preserves the existing RPC for older deployed clients", () => {
   assert.match(financialSource, /create function public\.read_own_coach_commercial_overview_v2\(\)/);
