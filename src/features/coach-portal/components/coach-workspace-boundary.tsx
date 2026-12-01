@@ -15,6 +15,7 @@ import { CoachReportsView } from "@/features/coach-reports/components/coach-repo
 import { CoachStudentRecord } from "@/features/coach-student-record/components/coach-student-record";
 import { useCoachWorkspaceController } from "../hooks/use-coach-workspace-controller";
 import { useCoachStudentRoutineSummary } from "../hooks/use-coach-student-routine-summary";
+import { AppBackButton } from "@/ui/navigation/app-back-button";
 
 import styles from "./coach-workspace-boundary.module.css";
 
@@ -137,7 +138,7 @@ export function CoachWorkspaceBoundary({
           />
         ) : controller.screen === "alerts" ? (
           <section className={styles.alertsScreen} aria-label="Alumnos en alerta">
-            <button type="button" className={styles.back} onClick={controller.actions.openDashboard}>← Volver al panel</button>
+            <AppBackButton onBack={controller.actions.openDashboard} />
             <h2>Alumnos en alerta</h2>
             <CoachAlertsCard view={controller.dashboardView.alerts} showAdd={false} onAlert={openCommercialStudent}
               onViewAlerts={controller.attentionBusy ? undefined : controller.actions.loadMoreAttention} />

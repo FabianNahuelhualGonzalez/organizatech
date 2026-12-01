@@ -24,6 +24,8 @@ test("el portal monta la composición productiva y la feature conserva sus runti
   assert.match(boundary, /<CoachDashboardView/);
   assert.match(boundary, /<CoachClientsView/);
   assert.match(boundary, /<CoachReportsView/);
+  assert.match(boundary, /<AppBackButton onBack=\{controller\.actions\.openDashboard\} \/>/);
+  assert.doesNotMatch(boundary, /← Volver al panel/);
   assert.match(controller, /useCoachReports/);
   assert.match(controller, /openReports/);
   for (const runtime of [

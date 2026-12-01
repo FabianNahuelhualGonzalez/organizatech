@@ -21,6 +21,19 @@ function initials(name: string): string {
   return name.trim().split(/\s+/u).slice(0, 2).map((part) => [...part][0] ?? "").join("");
 }
 
+const inactiveTrainingReason = "Sin entrenar desde hace 3 días o más";
+
+export function coachAttentionReason(reasons: readonly string[], lastTrainingOn: string | null,
+  serverToday: string): string {
+  const last = lastTrainingOn && /^\d{4}-\d{2}-\d{2}$/.test(lastTrainingOn)
+    ? Date.parse(`${lastTrainingOn}T12:00:00Z`) : NaN;
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(serverToday)
+    ? Date.parse(`${serverToday}T12:00:00Z`) : NaN;
+  const days = (today - last) / 86_400_000;
+  return reasons.map((reason) => reason === inactiveTrainingReason && Number.isSafeInteger(days) && days >= 3
+    ? `Sin entrenar desde hace ${days} días` : reason).join(" · ");
+}
+
 function sumAmounts(items: readonly CoachCommercialItem[]): number | null {
   let total = 0;
   for (const item of items) {
@@ -59,7 +72,7 @@ export function buildCoachCommercialDashboardView(input: {
     metric: input.attention ? count(input.attention.total) : unknown,
     rows: input.attention?.rows.map((row) => ({
       id: row.episodeId, clientName: row.studentName, initials: initials(row.studentName),
-      reason: row.reasons.join(" · "), whenLabel: null,
+      reason: coachAttentionReason(row.reasons, row.lastTrainingOn, input.attention!.serverToday), whenLabel: null,
       dateLabel: row.dueOn ? civilDate(row.dueOn) : row.lastTrainingOn ? civilDate(row.lastTrainingOn) : null,
       tone: row.reasons.includes("Pago vencido") ? "error" as const : "pending" as const,
     })) ?? [],
