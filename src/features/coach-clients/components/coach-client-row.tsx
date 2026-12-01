@@ -14,8 +14,6 @@ export function CoachClientRow({ view, onOpen, coachId, loadStudentAvatar }: {
   // Pending identity is email only, even if untyped input carries extra fields.
   const title = view.state === "pending" ? view.email : (view.name ?? view.email);
   const initials = view.state === "pending" ? null : view.initials;
-  const ratio = view.state === "active" && view.progressRatio !== null && Number.isFinite(view.progressRatio)
-    ? Math.min(1, Math.max(0, view.progressRatio)) : null;
   return (
     <button className={styles.row} type="button" data-client={view.id} data-state={view.state}
       onClick={onOpen ? () => onOpen(view.id) : undefined} disabled={!onOpen}>
@@ -28,13 +26,8 @@ export function CoachClientRow({ view, onOpen, coachId, loadStudentAvatar }: {
           <span className={styles.chip}>{STATE_LABELS[view.state]}</span>
         </span>
         {view.state !== "pending" && view.name !== null ? <span className={styles.email}>{view.email}</span> : null}
-        <span className={styles.foot}>
-          <span className={styles.bar} aria-hidden="true" data-known={ratio !== null}>
-            {view.state === "pending" ? <span data-striped="true" />
-              : ratio !== null ? <span style={{ width: `${ratio * 100}%` }} /> : null}
-          </span>
-          {view.metaLabel !== null ? <span className={styles.meta}>{view.metaLabel}</span> : null}
-        </span>
+        {view.state === "active" ? <span className={styles.billing}>{view.billingLabel ?? "Información de cobro no disponible"}</span>
+          : view.metaLabel !== null ? <span className={styles.meta}>{view.metaLabel}</span> : null}
       </span>
       <ChevronRight className={styles.chevron} size={14} aria-hidden="true" />
     </button>

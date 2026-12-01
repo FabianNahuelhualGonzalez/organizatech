@@ -94,11 +94,11 @@ export function useCoachCommercialPortfolio(connection: CoachPublicRpcRuntimeInp
   }, [repository, snapshot.portfolio]);
 
   const loadStudent = useCallback(async (episodeId: string) => {
-    if (!repository || snapshot.students[episodeId] || studentLoads.current.has(episodeId)) return;
+    if (!repository || snapshot.periodPages[episodeId] || studentLoads.current.has(episodeId)) return;
     const current = generation.current, sequence = readSequence.current;
     studentLoads.current.set(episodeId, current);
     try {
-      const item = await repository.readStudent(episodeId);
+      const item = snapshot.students[episodeId] ?? await repository.readStudent(episodeId);
       const page = await repository.readPage("periods", null, episodeId);
       if (page.kind !== "periods" || current !== generation.current || sequence !== readSequence.current) return;
       setSnapshot((state) => ({ ...state,
@@ -113,7 +113,25 @@ export function useCoachCommercialPortfolio(connection: CoachPublicRpcRuntimeInp
     } finally {
       if (studentLoads.current.get(episodeId) === current) studentLoads.current.delete(episodeId);
     }
-  }, [repository, snapshot.students]);
+  }, [repository, snapshot.students, snapshot.periodPages]);
+
+  const loadClientSummary = useCallback(async (episodeId: string) => {
+    if (!repository || snapshot.students[episodeId] || snapshot.studentIssues[episodeId]
+      || studentLoads.current.has(episodeId)) return;
+    const current = generation.current, sequence = readSequence.current;
+    studentLoads.current.set(episodeId, current);
+    try {
+      const item = await repository.readStudent(episodeId);
+      if (current !== generation.current || sequence !== readSequence.current) return;
+      setSnapshot((state) => ({ ...state, students: { ...state.students, [episodeId]: item } }));
+    } catch {
+      if (current === generation.current && sequence === readSequence.current) setSnapshot((state) => ({
+        ...state, studentIssues: { ...state.studentIssues, [episodeId]: "No pudimos cargar la información comercial." },
+      }));
+    } finally {
+      if (studentLoads.current.get(episodeId) === current) studentLoads.current.delete(episodeId);
+    }
+  }, [repository, snapshot.students, snapshot.studentIssues]);
 
   const loadMorePeriods = useCallback(async (episodeId: string) => {
     const prior = snapshot.periodPages[episodeId];
@@ -214,5 +232,5 @@ export function useCoachCommercialPortfolio(connection: CoachPublicRpcRuntimeInp
   }, [dispatch, snapshot.retryAllowed]);
 
   return { available: repository !== null, snapshot, reload, submit, reconcile, retry,
-    loadMoreItems, loadMoreMonths, loadStudent, loadMorePeriods, readFinanceDetail };
+    loadMoreItems, loadMoreMonths, loadStudent, loadClientSummary, loadMorePeriods, readFinanceDetail };
 }

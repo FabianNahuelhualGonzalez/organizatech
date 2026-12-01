@@ -4,6 +4,7 @@ import test from "node:test";
 import type { CoachActiveRelationshipsSnapshot } from "@/features/coach-clients/hooks/coach-active-relationships-controller-contract";
 import type { CoachPendingInvitationsSnapshot } from "@/features/coach-clients/hooks/coach-pending-invitations-controller-contract";
 import type { CoachPreferencesControllerState } from "../hooks/coach-preferences-controller-contract";
+import type { CoachCommercialPortfolio, CoachCommercialItem } from "../model/coach-commercial-portfolio";
 import {
   buildCoachClientsView,
   buildCoachDashboardView,
@@ -86,7 +87,7 @@ test("separa invitaciones pendientes de pagos y conserva métricas sin fuente co
 
 test("la fila pendiente expone sólo email y metadatos de invitación", () => {
   const view = buildCoachClientsView({ tab: "pending", query: "", active, pending,
-    needsAgreementEpisodeIds: active.items.map((item) => item.id) });
+    portfolio: null });
   assert.equal(view.content.kind, "rows");
   if (view.content.kind !== "rows") return;
   assert.equal(view.content.rows.length, 1);
@@ -104,10 +105,37 @@ test("el vínculo aceptado sin acuerdo conserva una alerta en la cartera de alum
   const episodeId = active.items[0]?.id;
   assert.ok(episodeId);
   const view = buildCoachClientsView({ tab: "active", query: "", active, pending,
-    needsAgreementEpisodeIds: [episodeId] });
+    portfolio: { serverToday: "2026-09-16", currentMonth: "2026-09", activeCount: 1, unlinkedCount: 0,
+      items: [{ episodeId, studentName: "Ana Pérez", linkedAt: active.items[0].linkedAt,
+        unlinkedAt: null, agreementStart: null, agreementEnd: null, status: "needs_agreement",
+        version: null, latestPeriod: null }], periods: [], months: [] } });
   assert.equal(view.content.kind, "rows");
   if (view.content.kind !== "rows") return;
-  assert.equal(view.content.rows.find((row) => row.id === episodeId)?.metaLabel, "Sin acuerdo comercial");
+  const row = view.content.rows.find((candidate) => candidate.id === episodeId);
+  assert.equal(row?.state === "active" ? row.billingLabel : null, "Sin tarifa configurada");
+});
+
+test("el resumen comercial diferencia cobro, pago, vencimiento y datos faltantes", () => {
+  const id = active.items[0].id;
+  const item: CoachCommercialItem = { episodeId: id, studentName: "Ana Pérez", linkedAt: active.items[0].linkedAt,
+    unlinkedAt: null, agreementStart: "2026-09-01", agreementEnd: null, status: "active", version: null,
+    latestPeriod: { id: "33333333-3333-4333-8333-333333333333", episodeId: id, startsOn: "2026-09-01",
+      endsBefore: "2026-10-01", amountClp: 45_000, frequency: "monthly", paidAt: null } };
+  const portfolio: CoachCommercialPortfolio = { serverToday: "2026-09-16", currentMonth: "2026-09",
+    activeCount: 1, unlinkedCount: 0, items: [item], periods: [], months: [] };
+  const row = (source: CoachCommercialPortfolio | null, students?: Readonly<Record<string, CoachCommercialItem>>) => {
+    const view = buildCoachClientsView({ tab: "active", query: "", active, pending, portfolio: source, students });
+    assert.equal(view.content.kind, "rows");
+    const first = view.content.kind === "rows" ? view.content.rows[0] : null;
+    return first?.state === "active" ? first.billingLabel : null;
+  };
+  assert.equal(row(portfolio), "$45.000 CLP/mes · Por cobrar · Vence el 1 oct");
+  assert.equal(row({ ...portfolio, items: [{ ...item, latestPeriod: { ...item.latestPeriod!, paidAt: "2026-09-02T12:00:00Z" } }] }),
+    "$45.000 CLP/mes · Pagado · Próxima renovación: 1 oct");
+  assert.equal(row({ ...portfolio, serverToday: "2026-10-02", items: [{ ...item, status: "pending_renewal" }] }),
+    "$45.000 CLP/mes · Renovación pendiente · Venció el 1 oct");
+  assert.equal(row({ ...portfolio, items: [] }), "Información de cobro no disponible");
+  assert.equal(row({ ...portfolio, items: [] }, { [id]: item }), "$45.000 CLP/mes · Por cobrar · Vence el 1 oct");
 });
 
 test("expone paginación sólo cuando el cursor autoritativo permite cargar otra página", () => {
