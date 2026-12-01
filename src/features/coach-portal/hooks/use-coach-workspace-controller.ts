@@ -186,10 +186,16 @@ export function useCoachWorkspaceController(input: {
   }, [connection]);
   const [attention, setAttention] = useState<CoachStudentAttentionPage | null>(null);
   const [attentionBusy, setAttentionBusy] = useState(false);
+  const attentionRequestRef = useRef(0);
   const reloadAttention = useCallback(async () => {
     if (!attentionGateway) return;
-    try { setAttention(await attentionGateway.list()); }
-    catch { setAttention(null); }
+    const request = ++attentionRequestRef.current;
+    try {
+      const page = await attentionGateway.list();
+      if (request === attentionRequestRef.current) setAttention(page);
+    } catch {
+      if (request === attentionRequestRef.current) setAttention(null);
+    }
   }, [attentionGateway]);
   const loadMoreAttention = useCallback(async () => {
     if (!attentionGateway || !attention || attentionBusy || attention.rows.length >= attention.total) return;
@@ -206,7 +212,7 @@ export function useCoachWorkspaceController(input: {
     if (!attentionGateway) return;
     void reloadAttention();
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void reloadAttention(); }, 30_000);
-    return () => window.clearInterval(timer);
+    return () => { window.clearInterval(timer); attentionRequestRef.current += 1; };
   }, [attentionGateway, reloadAttention]);
   const reports = useCoachReports(connection);
   const [selectedMonthId, setSelectedMonthId] = useState<string | null>(null);
@@ -704,7 +710,7 @@ export function useCoachWorkspaceController(input: {
     confirmation,
     addClient,
     actions: {
-      openDashboard: () => setScreen("dashboard"),
+      openDashboard: () => { setScreen("dashboard"); void reloadAttention(); },
       openAlerts: () => { setScreen("alerts"); void reloadAttention(); },
       loadMoreAttention: () => { void loadMoreAttention(); },
       openReports: () => {
