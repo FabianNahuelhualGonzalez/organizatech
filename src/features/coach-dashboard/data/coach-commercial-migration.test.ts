@@ -12,7 +12,7 @@ export const POST_PERF_06_MIGRATION_OWNERSHIP = {
 const filename = "20261005000000_coach_commercial_portfolio_v1.sql";
 const source = readFileSync(`supabase/migrations/${filename}`, "utf8");
 const pageSource = readFileSync("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql", "utf8");
-const financialSource = readFileSync("supabase/migrations/20261201100000_coach_commercial_financial_summary_v1.sql", "utf8");
+const financialSource = readFileSync("supabase/migrations/20261201124846_coach_commercial_financial_summary_v1.sql", "utf8");
 
 test("financial summary preserves the existing RPC for older deployed clients", () => {
   assert.match(financialSource, /create function public\.read_own_coach_commercial_overview_v2\(\)/);

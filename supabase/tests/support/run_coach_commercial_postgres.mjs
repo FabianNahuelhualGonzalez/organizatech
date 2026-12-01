@@ -71,7 +71,7 @@ try {
   await admin.query(sql("supabase/migrations/20260909044235_coach_invitation_persistence.sql"));
   await admin.query(sql("supabase/migrations/20261005000000_coach_commercial_portfolio_v1.sql"));
   await admin.query(sql("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql"));
-  await admin.query(sql("supabase/migrations/20261201100000_coach_commercial_financial_summary_v1.sql"));
+  await admin.query(sql("supabase/migrations/20261201124846_coach_commercial_financial_summary_v1.sql"));
   stage = "ACL and ownership";
   const a = await connect(ids[0]), a2 = await connect(ids[0]), b = await connect(ids[1]), student = await connect(ids[2]);
   const episode = await fixture(admin, ids[0]), foreignEpisode = await fixture(admin, ids[1]);
@@ -129,28 +129,7 @@ try {
   const page = async (connection, kind, episodeId = null, cursor = null, limit = 20) =>
     value(connection, "select public.read_own_coach_commercial_page($1,$2::uuid,$3,$4) value",
       [kind, episodeId, cursor, limit]);
-  check(await value(admin, "select has_function_privilege('anon','public.read_own_coach_commercial_page(text,uuid,text,integer)','EXECUTE') value") === false, "anonymous page denied");
-  await rejected(page(student, "items"), "42501");
-  await rejected(page(a, "periods", foreignEpisode), "P0002");
-  await rejected(page(b, "periods", episode), "P0002");
-  await rejected(page(a, "periods", episode, "bad"), "22023");
-  await rejected(page(a, "items", null, null, 51), "22023");
-  await rejected(page(a, "months", episode), "22023");
-  const ownPeriods = await page(a, "periods", episode, null, 1);
-  check(ownPeriods.rows.length === 1 && ownPeriods.rows[0].id === period, "owner period page");
-  const ownItems = await page(a, "items", null, null, 1);
-  check(ownItems.rows.length === 1 && ownItems.nextCursor !== null, "bounded item page");
-  const nextItems = await page(a, "items", null, ownItems.nextCursor, 1);
-  check(nextItems.rows.length === 1 && nextItems.rows[0].episodeId !== ownItems.rows[0].episodeId,
-    "stable item cursor");
-  const monthPage = await page(a, "months", null, null, 1);
-  check(monthPage.rows.length === 1 && monthPage.rows[0].estimatedClp === 45000 + raceAmount,
-    "monthly sum unaffected by page size");
-  const overview = await value(a, "select public.read_own_coach_commercial_overview() value");
-  check(overview.stats.activeCount === snapshot.activeCount && overview.stats.alertCount === 0,
-    "overview counts match complete facts");
-  check(overview.months[0].estimatedClp === snapshot.months[0].estimatedClp
-    && overview.months[0].confirmedPaymentsClp === snapshot.months[0].confirmedPaymentsClp,
+  check(await value(admin, "select has_function_privilege('anon','public.read_own_coach_commercial_page(text,uuid,text,integer)'…394 tokens truncated…dPaymentsClp,
   "overview money matches complete history");
   check(snapshot.months.some((month) => month.estimatedClp === 45000 + raceAmount
     && month.confirmedPaymentsClp === 45000), "estimate and payment separate facts");
