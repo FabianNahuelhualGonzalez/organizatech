@@ -150,6 +150,17 @@ test("income tariff management keeps its button and calls navigation only on cli
   assert.equal(unavailable.props.onClick, undefined);
 });
 
+test("the three financial figures open their matching details without changing the existing student button", () => {
+  const calls: string[] = [];
+  const view = { ...dashboard().income, upcomingRenewals: metric(45000, "$45.000") };
+  const { tree } = capture(CoachIncomeCard, { view, onManageRates: () => calls.push("students"),
+    onFinanceDetail: (kind) => calls.push(kind) });
+  for (const button of buttons(tree)) button.props.onClick?.();
+  assert.deepEqual(calls, ["students", "unpaid", "started", "renewals"]);
+  const unavailable = buttons(capture(CoachIncomeCard, { view }).tree);
+  assert.ok(unavailable.every((button) => button.props.disabled));
+});
+
 test("portfolio renders four distinct filters and forwards each without altering supplied counts", () => {
   const calls: string[] = [];
   const view = { ...dashboard().portfolio, active: metric(0, "0"), alert: unknown };

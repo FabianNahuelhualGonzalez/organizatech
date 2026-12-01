@@ -11,6 +11,8 @@ import { CoachChatComingSoonSheet } from "@/features/coach-dashboard/components/
 import { CoachDashboardView } from "@/features/coach-dashboard/components/coach-dashboard";
 import { CoachAlertsCard } from "@/features/coach-dashboard/components/coach-alerts-card";
 import { CoachCommercialStudent } from "@/features/coach-dashboard/commercial/components/coach-commercial-student";
+import { CoachFinanceDetail } from "@/features/coach-dashboard/commercial/components/coach-finance-detail";
+import type { CoachFinanceDetailKind } from "@/features/coach-dashboard/data/coach-finance-detail";
 import { CoachReportsView } from "@/features/coach-reports/components/coach-reports-view";
 import { CoachStudentRecord } from "@/features/coach-student-record/components/coach-student-record";
 import { useCoachWorkspaceController } from "../hooks/use-coach-workspace-controller";
@@ -53,6 +55,7 @@ export function CoachWorkspaceBoundary({
   const routineSummary = useCoachStudentRoutineSummary(userId,
     controller.detail?.state === "active" ? controller.detail.id : null);
   const [recordEpisodeId, setRecordEpisodeId] = useState<string | null>(null);
+  const [financeKind, setFinanceKind] = useState<CoachFinanceDetailKind | null>(null);
   const backgroundRef = useRef<HTMLDivElement>(null);
   const chatTriggerRef = useRef<HTMLElement>(null);
   const addTriggerRef = useRef<HTMLElement>(null);
@@ -111,11 +114,21 @@ export function CoachWorkspaceBoundary({
             Los datos del Panel Coach no están disponibles en esta sesión.
           </p>
         ) : null}
-        {!recordEpisodeId && (controller.screen === "dashboard" ? (
+        {!recordEpisodeId && (financeKind ? <CoachFinanceDetail key={financeKind} kind={financeKind}
+          readPage={controller.commercial.readFinanceDetail}
+          onBack={() => { setFinanceKind(null); void controller.commercial.reload(); }}
+          onStudent={(id, name) => {
+            captureActiveElement(detailTriggerRef);
+            setFinanceKind(null);
+            controller.actions.openCommercialStudent(id, name);
+          }} />
+          : controller.screen === "dashboard" ? (
           <CoachDashboardView
             view={controller.dashboardView}
             actions={{
               onManageRates: controller.available ? () => controller.actions.openClients("active") : undefined,
+              onFinanceDetail: controller.available && controller.commercial.snapshot.portfolio?.stats
+                ? setFinanceKind : undefined,
               onPortfolio: controller.available ? {
                 active: () => controller.actions.openClients("active"),
                 alert: controller.actions.openAlerts,

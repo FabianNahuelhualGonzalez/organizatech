@@ -723,7 +723,7 @@ export function useCoachWorkspaceController(input: {
         void refreshRelations();
       },
       selectMonth: setSelectedMonthId,
-      openCommercialStudent(id: string) {
+      openCommercialStudent(id: string, verifiedName?: string) {
         if (active.items.some((item) => item.id === id)) {
           setSelected({ kind: "relationship", id });
           setTab("active");
@@ -732,8 +732,8 @@ export function useCoachWorkspaceController(input: {
         }
         const item = commercial.snapshot.portfolio?.items.find((candidate) => candidate.episodeId === id);
         const alerted = attention?.rows.find((candidate) => candidate.episodeId === id);
-        if ((!item || item.unlinkedAt !== null) && !alerted || !base) return;
-        const name = item?.studentName ?? alerted!.studentName;
+        const name = item?.studentName ?? alerted?.studentName ?? verifiedName;
+        if (!name || !base || (item?.unlinkedAt !== null && !alerted && !verifiedName)) return;
         setQuery(name);
         base.active.setQuery(name);
         void base.active.reload();

@@ -72,6 +72,7 @@ try {
   await admin.query(sql("supabase/migrations/20261005000000_coach_commercial_portfolio_v1.sql"));
   await admin.query(sql("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql"));
   await admin.query(sql("supabase/migrations/20261201124846_coach_commercial_financial_summary_v1.sql"));
+  await admin.query(sql("supabase/migrations/20261201193506_coach_finance_details_v1.sql"));
   stage = "ACL and ownership";
   const a = await connect(ids[0]), a2 = await connect(ids[0]), b = await connect(ids[1]), student = await connect(ids[2]);
   const episode = await fixture(admin, ids[0]), foreignEpisode = await fixture(admin, ids[1]);
@@ -116,8 +117,33 @@ try {
   const finance = await value(a, "select public.read_own_coach_commercial_overview_v2() value");
   check(finance.stats.unpaidAmount === 30000 && finance.stats.unpaidCount === 1,
     "unpaid excludes manually confirmed period");
-  check(finance.stats.upcomingRenewalAmount >= 45000 && finance.stats.upcomingRenewalCount >= 1,
-    "upcoming renewal uses latest active period");
+  const renewsWithin30Days = await value(admin,
+    "select $1::date <= $2::date + 30 value", [end, today]);
+  check(renewsWithin30Days
+    ? finance.stats.upcomingRenewalAmount >= 45000 && finance.stats.upcomingRenewalCount >= 1
+    : finance.stats.upcomingRenewalAmount === 0 && finance.stats.upcomingRenewalCount === 0,
+  "upcoming renewal respects the actual 30-day window");
+  stage = "financial detail matches dashboard";
+  const detail = async (client, kind, offset = 0, limit = 20) => value(client,
+    "select public.read_own_coach_finance_detail($1,$2,$3) value", [kind, offset, limit]);
+  const unpaidDetail = await detail(a, "unpaid");
+  check(unpaidDetail.totalAmount === finance.stats.unpaidAmount && unpaidDetail.totalCount === finance.stats.unpaidCount
+    && unpaidDetail.rows.every((row) => row.paidAt === null), "unpaid details reconcile with summary");
+  const startedDetail = await detail(a, "started");
+  check(startedDetail.totalAmount === finance.months.find((month) => month.month === today.slice(0, 7)).estimatedClp,
+    "started detail reconciles with current month");
+  const upcomingDetail = await detail(a, "renewals");
+  check(upcomingDetail.totalAmount === finance.stats.upcomingRenewalAmount
+    && upcomingDetail.totalCount === finance.stats.upcomingRenewalCount, "renewal projections reconcile with summary");
+  const firstDetail = await detail(a, "started", 0, 1);
+  check(firstDetail.rows.length === 1 && firstDetail.nextOffset === 1, "financial details paginate");
+  const restDetail = await detail(a, "started", 1, 1);
+  check(restDetail.rows[0].id !== firstDetail.rows[0].id, "financial pages do not repeat periods");
+  check((await detail(b, "unpaid")).totalAmount === 0, "financial details stay coach-scoped");
+  await rejected(detail(student, "unpaid"), "42501");
+  await rejected(detail(a, "invalid"), "22023");
+  check(await value(admin, "select has_function_privilege('anon','public.read_own_coach_finance_detail(text,integer,integer)','EXECUTE') value") === false,
+    "anonymous cannot read financial detail");
   const foreignFinance = await value(b, "select public.read_own_coach_commercial_overview_v2() value");
   check(foreignFinance.stats.unpaidAmount === 0, "financial totals stay coach-scoped");
   const oldOverview = await value(a, "select public.read_own_coach_commercial_overview() value");
@@ -257,7 +283,8 @@ try {
   console.log("COACH_COMMERCIAL_LOCAL_POSTGRES=PASS (migration, ACL, RLS, BOLA, concurrency, money, frequency, history)");
 } catch (error) {
   console.error(`COACH_COMMERCIAL_LOCAL_POSTGRES=FAIL stage=${stage} code=${error.code ?? "assertion"}`);
-  if (stage === "migration" || error.message?.startsWith("Assertion failed:")) console.error(error.message, error.position ?? "");
+  if (stage === "migration" || stage === "financial detail matches dashboard"
+    || error.message?.startsWith("Assertion failed:")) console.error(error.message, error.position ?? "");
   process.exitCode = 1;
 } finally {
   await Promise.allSettled(connections.map((connection) => connection.end()));
