@@ -65,135 +65,52 @@ test("receipt and portfolio reject forged episode, amount and unknown fields", (
   const portfolio = {
     serverToday: "2026-10-05", currentMonth: "2026-10", activeCount: 1, unlinkedCount: 0,
     items: [{ episodeId, studentName: "Synthetic", linkedAt: "2026-10-01T00:00:00Z", unlinkedAt: null,
-      agreementStart: "2026-10-05"…2139 tokens truncated…g)) return bad();
-  const episodeId = uuid(row.episodeId), requestId = uuid(row.requestId), version = uuid(row.version);
-  if ((expected?.action && expected.action !== row.action) || (expected?.episodeId && expected.episodeId !== episodeId)
-    || (expected?.requestId && expected.requestId !== requestId)
-    || (row.action === "not_continuing") !== (row.periodId === null)) return bad();
-  return Object.freeze({ status: "recorded", action: row.action as CoachCommercialReceipt["action"],
-    requestId, episodeId, periodId: row.periodId === null ? null : uuid(row.periodId), version,
-    recordedAt: timestamp(row.recordedAt) });
-}
+      agreementStart: "2026-10-05", agreementEnd: null, status: "active", version,
+      latestPeriod: { id: periodId, episodeId, startsOn: "2026-10-05", endsBefore: "2026-11-05",
+        amountClp: 45000, frequency: "monthly", paidAt: null } }],
+    periods: [{ id: periodId, episodeId, startsOn: "2026-10-05", endsBefore: "2026-11-05",
+      amountClp: 45000, frequency: "monthly", paidAt: null }],
+    months: [{ month: "2026-10", estimatedClp: 45000, confirmedPaymentsClp: 0, periodCount: 1,
+      students: 1, joined: 1, left: 0 }],
+  };
+  assert.equal(mapCoachCommercialPortfolio(portfolio).periods[0].amountClp, 45000);
+  assert.throws(() => mapCoachCommercialPortfolio({ ...portfolio, periods: [{ ...portfolio.periods[0], amountClp: -1 }] }));
+  assert.throws(() => mapCoachCommercialPortfolio({ ...portfolio, periods: [{ ...portfolio.periods[0], episodeId: requestId }] }));
+});
 
-function mapPeriod(value: unknown): CoachCommercialPeriod {
-  const row = record(value, ["id", "episodeId", "startsOn", "endsBefore", "amountClp", "frequency", "paidAt"]);
-  const startsOn = date(row.startsOn), endsBefore = date(row.endsBefore);
-  if (endsBefore <= startsOn) return bad();
-  return Object.freeze({ id: uuid(row.id), episodeId: uuid(row.episodeId), startsOn, endsBefore,
-    amountClp: amount(row.amountClp), frequency: frequency(row.frequency), paidAt: optionalTimestamp(row.paidAt) });
-}
-function mapItem(value: unknown): CoachCommercialItem {
-  const hasCount = value !== null && typeof value === "object" && Object.hasOwn(value, "periodCount");
-  const row = record(value, ["episodeId", "studentName", "linkedAt", "unlinkedAt", "agreementStart",
-    "agreementEnd", "status", "version", "latestPeriod", ...(hasCount ? ["periodCount"] : [])]);
-  if (typeof row.studentName !== "string" || !row.studentName.trim() || row.studentName.length > 201
-    || !["needs_agreement", "active", "pending_renewal", "not_continuing"].includes(row.status as string)) return bad();
-  const status = row.status as CoachCommercialItem["status"];
-  const latestPeriod = row.latestPeriod === null ? null : mapPeriod(row.latestPeriod);
-  const episodeId = uuid(row.episodeId);
-  if ((status === "needs_agreement") !== (latestPeriod === null)
-    || (status === "needs_agreement") !== (row.version === null)
-    || (latestPeriod !== null && latestPeriod.episodeId !== episodeId)) return bad();
-  return Object.freeze({ episodeId, studentName: row.studentName, linkedAt: timestamp(row.linkedAt),
-    unlinkedAt: optionalTimestamp(row.unlinkedAt), agreementStart: optionalDate(row.agreementStart),
-    agreementEnd: optionalDate(row.agreementEnd), status,
-    version: row.version === null ? null : uuid(row.version), latestPeriod,
-    ...(hasCount ? { periodCount: natural(row.periodCount) } : {}) });
-}
-function mapMonth(value: unknown): CoachCommercialMonth {
-  const row = record(value, ["month", "estimatedClp", "confirmedPaymentsClp", "periodCount", "students", "joined", "left"]);
-  if (typeof row.month !== "string" || !/^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$/.test(row.month)) return bad();
-  return Object.freeze({ month: row.month, estimatedClp: natural(row.estimatedClp),
-    confirmedPaymentsClp: natural(row.confirmedPaymentsClp), periodCount: natural(row.periodCount),
-    students: natural(row.students), joined: natural(row.joined), left: natural(row.left) });
-}
-export function mapCoachCommercialPortfolio(value: unknown): CoachCommercialPortfolio {
-  const row = record(value, ["serverToday", "currentMonth", "activeCount", "unlinkedCount", "items", "periods", "months"]);
-  const serverToday = date(row.serverToday);
-  if (row.currentMonth !== serverToday.slice(0, 7) || !Array.isArray(row.items)
-    || !Array.isArray(row.periods) || !Array.isArray(row.months)) return bad();
-  const items = row.items.map(mapItem), periods = row.periods.map(mapPeriod), months = row.months.map(mapMonth);
-  const periodsById = new Map(periods.map((period) => [period.id, period]));
-  const latestByEpisode = new Map<string, CoachCommercialPeriod>();
-  for (const period of periods) {
-    const prior = latestByEpisode.get(period.episodeId);
-    if (!prior || period.startsOn > prior.startsOn) latestByEpisode.set(period.episodeId, period);
+test("a retry rejection cannot settle an earlier uncertain commercial write", () => {
+  for (const code of ["version_conflict", "forbidden", "inactive_relationship", "request_conflict"] as const) {
+    assert.equal(isDefinitiveCoachCommercialRejection(new CoachCommercialError(code)), true);
+    assert.equal(isDefinitiveCoachCommercialRejection(new CoachCommercialError(code), true), false);
   }
-  if (new Set(items.map((item) => item.episodeId)).size !== items.length
-    || new Set(periods.map((period) => period.id)).size !== periods.length
-    || new Set(months.map((month) => month.month)).size !== months.length
-    || items.filter((item) => item.unlinkedAt === null).length !== row.activeCount
-    || items.filter((item) => item.unlinkedAt !== null).length !== row.unlinkedCount
-    || periods.some((period) => !items.some((item) => item.episodeId === period.episodeId))
-    || items.some((item) => {
-      const actual = latestByEpisode.get(item.episodeId) ?? null;
-      const claimed = item.latestPeriod;
-      return (actual === null) !== (claimed === null)
-        || (claimed !== null && (periodsById.get(claimed.id)?.episodeId !== item.episodeId
-          || actual?.id !== claimed.id || actual.amountClp !== claimed.amountClp
-          || actual.frequency !== claimed.frequency || actual.startsOn !== claimed.startsOn
-          || actual.endsBefore !== claimed.endsBefore || actual.paidAt !== claimed.paidAt));
-    })) return bad();
-  return Object.freeze({ serverToday, currentMonth: row.currentMonth,
-    activeCount: natural(row.activeCount), unlinkedCount: natural(row.unlinkedCount),
-    items: Object.freeze(items), periods: Object.freeze(periods), months: Object.freeze(months) });
-}
+  for (const code of ["timeout", "aborted", "unavailable", "invalid_response"] as const) {
+    assert.equal(isDefinitiveCoachCommercialRejection(new CoachCommercialError(code)), false);
+  }
+  assert.equal(isDefinitiveCoachCommercialRejection(new Error("unknown")), false);
+});
 
-const cursor = (value: unknown): string | null => value === null ? null
-  : typeof value === "string" && value.length <= 100 ? value : bad();
+test("an uncertain request retains an immutable allowlisted command for exact retry", () => {
+  const mutable = { ...base };
+  const saved = snapshotCoachCommercialCommand(mutable as CoachCommercialCommand);
+  mutable.amountClp = 70000;
+  if (!("amountClp" in saved)) throw new Error("expected-commercial-terms");
+  assert.equal(saved.amountClp, 45000);
+  assert.equal(Object.isFrozen(saved), true);
+  assert.throws(() => snapshotCoachCommercialCommand({ ...base, coach_user_id: episodeId } as CoachCommercialCommand));
+});
 
-export function mapCoachCommercialPage(value: unknown, kind: "items" | "student"): { rows: readonly CoachCommercialItem[]; nextCursor: string | null };
-export function mapCoachCommercialPage(value: unknown, kind: "periods"): { rows: readonly CoachCommercialPeriod[]; nextCursor: string | null };
-export function mapCoachCommercialPage(value: unknown, kind: "months"): { rows: readonly CoachCommercialMonth[]; nextCursor: string | null };
-export function mapCoachCommercialPage(value: unknown, kind: "items" | "student" | "periods" | "months"):
-  { rows: readonly (CoachCommercialItem | CoachCommercialPeriod | CoachCommercialMonth)[]; nextCursor: string | null };
-export function mapCoachCommercialPage(value: unknown, kind: "items" | "student" | "periods" | "months"):
-  { rows: readonly (CoachCommercialItem | CoachCommercialPeriod | CoachCommercialMonth)[]; nextCursor: string | null } {
-  const row = record(value, ["rows", "nextCursor"]);
-  if (!Array.isArray(row.rows) || row.rows.length > 50) return bad();
-  const rows = kind === "periods" ? row.rows.map(mapPeriod)
-    : kind === "months" ? row.rows.map(mapMonth) : row.rows.map(mapItem);
-  const nextCursor = cursor(row.nextCursor);
-  if (kind === "student" && (rows.length !== 1 || nextCursor !== null)) return bad();
-  if (nextCursor !== null && rows.length === 0) return bad();
-  return Object.freeze({ rows: Object.freeze(rows), nextCursor });
-}
-
-export function mapCoachCommercialOverview(value: unknown): CoachCommercialPortfolio {
-  const row = record(value, ["serverToday", "currentMonth", "items", "itemCursor", "months", "monthCursor", "stats"]);
-  const serverToday = date(row.serverToday);
-  if (row.currentMonth !== serverToday.slice(0, 7) || !Array.isArray(row.items) || row.items.length > 30
-    || !Array.isArray(row.months) || row.months.length > 12) return bad();
-  const hasFinancialSummary = row.stats !== null && typeof row.stats === "object"
-    && Object.hasOwn(row.stats, "unpaidAmount");
-  const stats = record(row.stats, ["activeCount", "unlinkedCount", "alertCount", "pendingCount",
-    "renewedCount", "declinedCount", "pendingAmount", "monthlyRiskCount", "monthlyRiskAmount",
-    "maxStudents", "currentBreakdown", "years", ...(hasFinancialSummary
-      ? ["unpaidAmount", "unpaidCount", "upcomingRenewalAmount", "upcomingRenewalCount"] : [])]);
-  if (!Array.isArray(stats.currentBreakdown) || !Array.isArray(stats.years)) return bad();
-  const breakdown = stats.currentBreakdown.map((entry) => {
-    const part = record(entry, ["frequency", "amountClp", "students", "periods", "estimatedClp"]);
-    return Object.freeze({ frequency: frequency(part.frequency), amountClp: amount(part.amountClp),
-      students: natural(part.students), periods: natural(part.periods), estimatedClp: natural(part.estimatedClp) });
-  });
-  const years = stats.years.map((entry) => {
-    const part = record(entry, ["year", "estimatedClp", "confirmedPaymentsClp"]);
-    if (typeof part.year !== "number" || !Number.isInteger(part.year) || part.year < 1 || part.year > 9999) return bad();
-    return Object.freeze({ year: part.year, estimatedClp: natural(part.estimatedClp),
-      confirmedPaymentsClp: natural(part.confirmedPaymentsClp) });
-  });
-  return Object.freeze({ serverToday, currentMonth: row.currentMonth as string,
-    activeCount: natural(stats.activeCount), unlinkedCount: natural(stats.unlinkedCount),
-    items: Object.freeze(row.items.map(mapItem)), periods: Object.freeze([]),
-    months: Object.freeze(row.months.map(mapMonth)),
-    itemCursor: cursor(row.itemCursor), monthCursor: cursor(row.monthCursor),
-    stats: Object.freeze({ alertCount: natural(stats.alertCount), pendingCount: natural(stats.pendingCount),
-      renewedCount: natural(stats.renewedCount), declinedCount: natural(stats.declinedCount),
-      pendingAmount: natural(stats.pendingAmount), monthlyRiskCount: natural(stats.monthlyRiskCount),
-      monthlyRiskAmount: natural(stats.monthlyRiskAmount), maxStudents: natural(stats.maxStudents),
-      ...(hasFinancialSummary ? { unpaidAmount: natural(stats.unpaidAmount), unpaidCount: natural(stats.unpaidCount),
-        upcomingRenewalAmount: natural(stats.upcomingRenewalAmount),
-        upcomingRenewalCount: natural(stats.upcomingRenewalCount) } : {}),
-      currentBreakdown: Object.freeze(breakdown), years: Object.freeze(years) }),
-  });
-}
+test("reconciled commercial receipts bind to the original action, episode, request and target", () => {
+  const command: CoachCommercialCommand = { action: "confirm_payment", episodeId, periodId, requestId,
+    expectedVersion: version };
+  const receipt: CoachCommercialReceipt = { status: "recorded", action: "confirm_payment", episodeId,
+    periodId, requestId, version: recordedVersion, recordedAt: "2026-10-05T12:00:00Z" };
+  assert.equal(matchesCoachCommercialOperation(command, receipt), true);
+  assert.equal(matchesCoachCommercialOperation(command, { ...receipt, episodeId: requestId }), false);
+  assert.equal(matchesCoachCommercialOperation(command, { ...receipt, requestId: episodeId }), false);
+  assert.equal(matchesCoachCommercialOperation(command, { ...receipt, periodId: requestId }), false);
+  assert.equal(matchesCoachCommercialOperation(command, { ...receipt, action: "renew" }), false);
+  assert.equal(matchesCoachCommercialOperation(command, { ...receipt, version }), false);
+  const exit: CoachCommercialCommand = { action: "not_continuing", episodeId, requestId, expectedVersion: version };
+  assert.equal(matchesCoachCommercialOperation(exit, { ...receipt, action: "not_continuing", periodId: null }), true);
+  assert.equal(matchesCoachCommercialOperation(exit, { ...receipt, action: "not_continuing" }), false);
+});
