@@ -112,7 +112,7 @@ test("el vínculo aceptado sin acuerdo conserva una alerta en la cartera de alum
   assert.equal(view.content.kind, "rows");
   if (view.content.kind !== "rows") return;
   const row = view.content.rows.find((candidate) => candidate.id === episodeId);
-  assert.equal(row?.state === "active" ? row.billingLabel : null, "Sin tarifa configurada");
+  assert.deepEqual(row?.state === "active" ? row.billing : null, { kind: "message", label: "Sin tarifa configurada" });
 });
 
 test("el resumen comercial diferencia cobro, pago, vencimiento y datos faltantes", () => {
@@ -127,15 +127,25 @@ test("el resumen comercial diferencia cobro, pago, vencimiento y datos faltantes
     const view = buildCoachClientsView({ tab: "active", query: "", active, pending, portfolio: source, students });
     assert.equal(view.content.kind, "rows");
     const first = view.content.kind === "rows" ? view.content.rows[0] : null;
-    return first?.state === "active" ? first.billingLabel : null;
+    return first?.state === "active" ? first.billing : null;
   };
-  assert.equal(row(portfolio), "$45.000 CLP/mes · Por cobrar · Vence el 1 oct");
-  assert.equal(row({ ...portfolio, items: [{ ...item, latestPeriod: { ...item.latestPeriod!, paidAt: "2026-09-02T12:00:00Z" } }] }),
-    "$45.000 CLP/mes · Pagado · Próxima renovación: 1 oct");
-  assert.equal(row({ ...portfolio, serverToday: "2026-10-02", items: [{ ...item, status: "pending_renewal" }] }),
-    "$45.000 CLP/mes · Renovación pendiente · Venció el 1 oct");
-  assert.equal(row({ ...portfolio, items: [] }), "Información de cobro no disponible");
-  assert.equal(row({ ...portfolio, items: [] }, { [id]: item }), "$45.000 CLP/mes · Por cobrar · Vence el 1 oct");
+  const paid = { ...item, latestPeriod: { ...item.latestPeriod!, paidAt: "2026-09-02T12:00:00Z" } };
+  assert.deepEqual(row(portfolio), { kind: "period", amount: "$45.000 CLP/mes", status: "POR COBRAR",
+    tone: "unpaid", detail: "Vence el 1 oct" });
+  assert.deepEqual(row({ ...portfolio, items: [paid] }), { kind: "period", amount: "$45.000 CLP/mes",
+    status: "PAGADO", tone: "paid", detail: "Próxima renovación: 1 oct" });
+  for (const [today, tone] of [["2026-09-27", "paid"], ["2026-09-28", "warning"],
+    ["2026-09-30", "warning"]] as const) {
+    const result = row({ ...portfolio, serverToday: today, items: [paid] });
+    assert.equal(result?.kind === "period" ? result.tone : null, tone);
+  }
+  assert.deepEqual(row({ ...portfolio, serverToday: "2026-09-30" }), { kind: "period", amount: "$45.000 CLP/mes",
+    status: "POR COBRAR", tone: "unpaid", detail: "Vence el 1 oct" });
+  assert.deepEqual(row({ ...portfolio, serverToday: "2026-10-02", items: [{ ...paid, status: "pending_renewal" }] }),
+    { kind: "period", amount: "$45.000 CLP/mes", status: "VENCIDO", tone: "unpaid",
+      detail: "Renovación pendiente · Venció el 1 oct" });
+  assert.deepEqual(row({ ...portfolio, items: [] }), { kind: "message", label: "Información de cobro no disponible" });
+  assert.equal(row({ ...portfolio, items: [] }, { [id]: item })?.kind, "period");
 });
 
 test("expone paginación sólo cuando el cursor autoritativo permite cargar otra página", () => {
