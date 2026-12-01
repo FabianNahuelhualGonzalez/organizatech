@@ -14,9 +14,9 @@ export function CoachIncomeCard({ view, onManageRates }: {
     <section className={`${common.card} ${styles.card}`} aria-labelledby={titleId}>
       <div className={styles.main}>
         <div className={styles.head}>
-          <h3 id={titleId} className={`${common.eyebrow} ${styles.heading}`}>INGRESO DE ESTE MES</h3>
+          <h3 id={titleId} className={`${common.eyebrow} ${styles.heading}`}>COBRADO ESTE MES</h3>
           <button className={styles.edit} type="button" disabled={!onManageRates} onClick={onManageRates}>
-            <span>Gestionar tarifas</span>
+            <span>Ver alumnos</span>
           </button>
         </div>
         <div className={styles.figure}>
@@ -26,11 +26,11 @@ export function CoachIncomeCard({ view, onManageRates }: {
           ) : null}
         </div>
         {view.formulaLabel !== null ? <p className={common.description}>{view.formulaLabel}</p> : null}
-        <p className={common.note}>Ingresos estimados, no pagos cobrados.</p>
+        <p className={common.note}>Pagos que confirmaste manualmente este mes.</p>
       </div>
       <div className={styles.split}>
         <div>
-          <p className={common.label}>EN RIESGO ESTE MES</p>
+          <p className={common.label}>POR COBRAR</p>
           <strong className={`${common.number} ${common.tone}`} data-tone="pending" data-known={view.atRisk.value !== null}>{view.atRisk.label}</strong>
           {view.atRiskNote !== null ? <p className={common.note}>{view.atRiskNote}</p> : null}
         </div>
@@ -38,6 +38,13 @@ export function CoachIncomeCard({ view, onManageRates }: {
           <p className={common.label}>{view.potentialLabel}</p>
           <strong className={`${common.number} ${common.tone}`} data-tone="ok" data-known={view.potential.value !== null}>{view.potential.label}</strong>
           {view.potentialNote !== null ? <p className={common.note}>{view.potentialNote}</p> : null}
+        </div>
+      </div>
+      <div className={styles.split}>
+        <div>
+          <p className={common.label}>PRÓXIMAS RENOVACIONES</p>
+          <strong className={`${common.number} ${common.tone}`} data-tone="pending" data-known={view.upcomingRenewals?.value != null}>{view.upcomingRenewals?.label ?? "Sin información"}</strong>
+          <p className={common.note}>{view.upcomingNote ?? "Estimación de próximos 30 días; aún no es un cobro."}</p>
         </div>
       </div>
     </section>

@@ -29,6 +29,8 @@ export interface CoachIncomeView {
   readonly potential: CoachMetricView;
   readonly potentialLabel: string;
   readonly potentialNote: string | null;
+  readonly upcomingRenewals?: CoachMetricView;
+  readonly upcomingNote?: string | null;
 }
 
 export interface CoachPortfolioView {

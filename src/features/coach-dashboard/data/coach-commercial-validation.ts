@@ -170,9 +170,12 @@ export function mapCoachCommercialOverview(value: unknown): CoachCommercialPortf
   const serverToday = date(row.serverToday);
   if (row.currentMonth !== serverToday.slice(0, 7) || !Array.isArray(row.items) || row.items.length > 30
     || !Array.isArray(row.months) || row.months.length > 12) return bad();
+  const hasFinancialSummary = row.stats !== null && typeof row.stats === "object"
+    && Object.hasOwn(row.stats, "unpaidAmount");
   const stats = record(row.stats, ["activeCount", "unlinkedCount", "alertCount", "pendingCount",
     "renewedCount", "declinedCount", "pendingAmount", "monthlyRiskCount", "monthlyRiskAmount",
-    "maxStudents", "currentBreakdown", "years"]);
+    "maxStudents", "currentBreakdown", "years", ...(hasFinancialSummary
+      ? ["unpaidAmount", "unpaidCount", "upcomingRenewalAmount", "upcomingRenewalCount"] : [])]);
   if (!Array.isArray(stats.currentBreakdown) || !Array.isArray(stats.years)) return bad();
   const breakdown = stats.currentBreakdown.map((entry) => {
     const part = record(entry, ["frequency", "amountClp", "students", "periods", "estimatedClp"]);
@@ -194,6 +197,9 @@ export function mapCoachCommercialOverview(value: unknown): CoachCommercialPortf
       renewedCount: natural(stats.renewedCount), declinedCount: natural(stats.declinedCount),
       pendingAmount: natural(stats.pendingAmount), monthlyRiskCount: natural(stats.monthlyRiskCount),
       monthlyRiskAmount: natural(stats.monthlyRiskAmount), maxStudents: natural(stats.maxStudents),
+      ...(hasFinancialSummary ? { unpaidAmount: natural(stats.unpaidAmount), unpaidCount: natural(stats.unpaidCount),
+        upcomingRenewalAmount: natural(stats.upcomingRenewalAmount),
+        upcomingRenewalCount: natural(stats.upcomingRenewalCount) } : {}),
       currentBreakdown: Object.freeze(breakdown), years: Object.freeze(years) }),
   });
 }

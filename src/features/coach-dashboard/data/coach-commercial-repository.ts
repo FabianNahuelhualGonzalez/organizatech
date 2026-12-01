@@ -26,7 +26,7 @@ function sanitize(error: unknown): CoachCommercialError {
   return new CoachCommercialError("unavailable");
 }
 
-/** Isolated three-RPC client. A verified session is pinned for each operation;
+/** Isolated owner-scoped RPC client. A verified session is pinned for each operation;
  * the server derives Coach ownership and never accepts user IDs from this client.
  */
 export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInput) {
@@ -35,6 +35,7 @@ export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInpu
   if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 30_000) throw new CoachCommercialError("invalid_input");
 
   async function call(name: "read_own_coach_commercial" | "read_own_coach_commercial_overview"
+    | "read_own_coach_commercial_overview_v2"
     | "read_own_coach_commercial_page" | "read_own_coach_commercial_operation" | "write_own_coach_commercial",
     args: Readonly<Record<string, string | number | null>>, signal?: AbortSignal): Promise<unknown> {
     try {
@@ -60,10 +61,14 @@ export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInpu
 
   return Object.freeze({
     async read(signal?: AbortSignal) {
-      try { return mapCoachCommercialOverview(await call("read_own_coach_commercial_overview", {}, signal)); }
+      try { return mapCoachCommercialOverview(await call("read_own_coach_commercial_overview_v2", {}, signal)); }
       catch (error) {
         if (!(error instanceof CoachCommercialError) || error.code !== "migration_pending") throw error;
-        return mapCoachCommercialPortfolio(await call("read_own_coach_commercial", {}, signal));
+        try { return mapCoachCommercialOverview(await call("read_own_coach_commercial_overview", {}, signal)); }
+        catch (fallbackError) {
+          if (!(fallbackError instanceof CoachCommercialError) || fallbackError.code !== "migration_pending") throw fallbackError;
+          return mapCoachCommercialPortfolio(await call("read_own_coach_commercial", {}, signal));
+        }
       }
     },
     async readPage(kind: "items" | "periods" | "months", cursor: string | null,

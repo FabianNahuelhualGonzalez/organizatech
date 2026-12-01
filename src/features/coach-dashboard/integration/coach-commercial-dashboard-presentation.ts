@@ -69,7 +69,8 @@ export function buildCoachCommercialDashboardView(input: {
   if (!portfolio) return {
     ...base,
     income: { ...base.income, amount: unknown, formulaLabel: null, atRisk: unknown,
-      potential: unknown, potentialLabel: "PAGOS CONFIRMADOS", potentialNote: null },
+      potential: unknown, potentialLabel: "PERÍODOS INICIADOS", potentialNote: null,
+      upcomingRenewals: unknown, upcomingNote: null },
     portfolio: { ...base.portfolio, alert: attentionView?.metric ?? unknown, inactive: unknown },
     alerts: { description: "Pagos, rutinas y entrenamientos que necesitan atención.", rows: attentionView?.rows ?? [],
       emptyLabel: attentionView?.emptyLabel ?? "Información no disponible", footerLabel: attentionView?.footerLabel ?? null },
@@ -80,7 +81,6 @@ export function buildCoachCommercialDashboardView(input: {
 
   const summary = summarizeCoachCommercialPortfolio(portfolio);
   const currentMonth = portfolio.months.find((month) => month.month === portfolio.currentMonth);
-  const monthlyRisk = summary.pendingRenewal.filter((item) => item.latestPeriod?.endsBefore.slice(0, 7) === portfolio.currentMonth);
   const alerts = new Map<string, { item: CoachCommercialItem; reason: string; tone: "pending" | "error" }>();
   for (const item of summary.needsAgreement) alerts.set(item.episodeId, { item, reason: "Sin acuerdo comercial", tone: "pending" });
   for (const item of summary.expiringSoon) alerts.set(item.episodeId, { item, reason: "Próximo a vencer", tone: "pending" });
@@ -93,7 +93,7 @@ export function buildCoachCommercialDashboardView(input: {
   const best = summary.months.find((month) => month.students === maxStudents && maxStudents > 0)?.month;
   const months = summary.months.map((month) => ({
     id: month.month, shortLabel: monthName(month.month, true), fullLabel: monthName(month.month),
-    ariaLabel: `${monthName(month.month)}: ${month.students} alumnos, ingreso estimado ${money(month.estimatedClp).label}`,
+    ariaLabel: `${monthName(month.month)}: ${month.students} alumnos, períodos iniciados por ${money(month.estimatedClp).label}`,
     students: count(month.students), joined: count(month.joined), left: count(month.left),
     leftTone: "neutral" as const, estimatedIncome: money(month.estimatedClp),
     confirmedPayments: money(month.confirmedPaymentsClp),
@@ -119,13 +119,16 @@ export function buildCoachCommercialDashboardView(input: {
 
   return {
     ...base,
-    income: { ...base.income, amount: money(currentMonth?.estimatedClp ?? null), comparisonLabel: null,
-      formulaLabel: currentMonth ? `${currentMonth.periodCount} períodos iniciados este mes` : null,
-      atRisk: money(currentMonth ? portfolio.stats?.monthlyRiskAmount ?? sumAmounts(monthlyRisk) : null),
-      atRiskNote: (portfolio.stats?.monthlyRiskCount ?? monthlyRisk.length)
-        ? `${portfolio.stats?.monthlyRiskCount ?? monthlyRisk.length} renovaciones pendientes` : null,
-      potential: money(currentMonth?.confirmedPaymentsClp ?? null), potentialLabel: "PAGOS CONFIRMADOS",
-      potentialNote: currentMonth ? "Este mes" : null },
+    income: { ...base.income, amount: money(currentMonth?.confirmedPaymentsClp ?? null), comparisonLabel: null,
+      formulaLabel: null,
+      atRisk: money(portfolio.stats?.unpaidAmount ?? null),
+      atRiskNote: portfolio.stats?.unpaidCount !== undefined
+        ? `${portfolio.stats.unpaidCount} períodos registrados sin pago confirmado` : null,
+      potential: money(currentMonth?.estimatedClp ?? null), potentialLabel: "PERÍODOS INICIADOS",
+      potentialNote: currentMonth ? `${currentMonth.periodCount} este mes; no equivale a cobros` : null,
+      upcomingRenewals: money(portfolio.stats?.upcomingRenewalAmount ?? null),
+      upcomingNote: portfolio.stats?.upcomingRenewalCount !== undefined
+        ? `${portfolio.stats.upcomingRenewalCount} posibles renovaciones en los próximos 30 días` : null },
     portfolio: { ...base.portfolio, active: count(summary.activeCount), alert: attentionView?.metric ?? count(summary.alertCount),
       pending: input.pendingInvitations === null ? unknown : count(input.pendingInvitations),
       inactive: count(summary.unlinkedCount) },

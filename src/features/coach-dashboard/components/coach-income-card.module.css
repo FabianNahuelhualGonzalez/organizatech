@@ -13,5 +13,6 @@
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid rgba(255, 255, 255, .1); }
 .split > div { min-width: 0; padding: 12px 15px; }
 .split > div:first-child { border-right: 1px solid rgba(255, 255, 255, .1); }
+.split > div:only-child { border-right: 0; }
 .split strong { font-size: 14px; }
 @container (max-width: 359px) { .amount { font-size: 27px; } }

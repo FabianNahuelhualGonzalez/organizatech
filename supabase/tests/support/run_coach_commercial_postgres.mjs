@@ -71,6 +71,7 @@ try {
   await admin.query(sql("supabase/migrations/20260909044235_coach_invitation_persistence.sql"));
   await admin.query(sql("supabase/migrations/20261005000000_coach_commercial_portfolio_v1.sql"));
   await admin.query(sql("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql"));
+  await admin.query(sql("supabase/migrations/20261201100000_coach_commercial_financial_summary_v1.sql"));
   stage = "ACL and ownership";
   const a = await connect(ids[0]), a2 = await connect(ids[0]), b = await connect(ids[1]), student = await connect(ids[2]);
   const episode = await fixture(admin, ids[0]), foreignEpisode = await fixture(admin, ids[1]);
@@ -112,6 +113,15 @@ try {
   stage = "payment and history";
   const period = same[0].periodId;
   const paid = await write(a, "confirm_payment", episode, same[0].version, randomUUID(), period);
+  const finance = await value(a, "select public.read_own_coach_commercial_overview_v2() value");
+  check(finance.stats.unpaidAmount === 30000 && finance.stats.unpaidCount === 1,
+    "unpaid excludes manually confirmed period");
+  check(finance.stats.upcomingRenewalAmount >= 45000 && finance.stats.upcomingRenewalCount >= 1,
+    "upcoming renewal uses latest active period");
+  const foreignFinance = await value(b, "select public.read_own_coach_commercial_overview_v2() value");
+  check(foreignFinance.stats.unpaidAmount === 0, "financial totals stay coach-scoped");
+  const oldOverview = await value(a, "select public.read_own_coach_commercial_overview() value");
+  check(!Object.hasOwn(oldOverview.stats, "unpaidAmount"), "existing dashboard RPC stays compatible");
   await rejected(write(a, "confirm_payment", episode, paid.version, randomUUID(), period), "55000");
   await rejected(write(a, "confirm_payment", episode, paid.version, randomUUID(), randomUUID()), "P0002");
   const snapshot = await value(a, "select public.read_own_coach_commercial() value");
