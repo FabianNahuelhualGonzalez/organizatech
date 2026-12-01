@@ -72,7 +72,7 @@ try {
   await admin.query(sql("supabase/migrations/20261005000000_coach_commercial_portfolio_v1.sql"));
   await admin.query(sql("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql"));
   await admin.query(sql("supabase/migrations/20261201124846_coach_commercial_financial_summary_v1.sql"));
-  await admin.query(sql("supabase/migrations/20261201193000_coach_finance_details_v1.sql"));
+  await admin.query(sql("supabase/migrations/20261201193506_coach_finance_details_v1.sql"));
   stage = "ACL and ownership";
   const a = await connect(ids[0]), a2 = await connect(ids[0]), b = await connect(ids[1]), student = await connect(ids[2]);
   const episode = await fixture(admin, ids[0]), foreignEpisode = await fixture(admin, ids[1]);

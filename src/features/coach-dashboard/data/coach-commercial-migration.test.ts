@@ -13,7 +13,7 @@ const filename = "20261005000000_coach_commercial_portfolio_v1.sql";
 const source = readFileSync(`supabase/migrations/${filename}`, "utf8");
 const pageSource = readFileSync("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql", "utf8");
 const financialSource = readFileSync("supabase/migrations/20261201124846_coach_commercial_financial_summary_v1.sql", "utf8");
-const detailSource = readFileSync("supabase/migrations/20261201193000_coach_finance_details_v1.sql", "utf8");
+const detailSource = readFileSync("supabase/migrations/20261201193506_coach_finance_details_v1.sql", "utf8");
 
 test("financial detail is read-only, owner-scoped and matches the three overview predicates", () => {
   assert.match(detailSource, /v_owner uuid := private\.lock_coach_invitation_owner\(\)/);
