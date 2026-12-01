@@ -297,6 +297,21 @@ export function useCoachWorkspaceController(input: {
   const pending = useControllerSnapshot(base?.pending ?? null, EMPTY_PENDING);
   const chatInterest = useControllerSnapshot(base?.chatInterest ?? null, EMPTY_CHAT_INTEREST);
 
+  const loadClientSummary = commercial.loadClientSummary;
+  const commercialItems = commercial.snapshot.portfolio?.items;
+  const commercialStudents = commercial.snapshot.students;
+  const commercialStudentIssues = commercial.snapshot.studentIssues;
+  useEffect(() => {
+    if (screen !== "clients" || tab !== "active" || selected || active.phase !== "ready"
+      || !commercial.snapshot.portfolio || commercial.snapshot.needsRefresh || commercial.snapshot.uncertain) return;
+    const loaded = new Set(commercialItems?.map((item) => item.episodeId) ?? []);
+    for (const item of active.items) {
+      if (!loaded.has(item.id) && !commercialStudents[item.id] && !commercialStudentIssues[item.id])
+        void loadClientSummary(item.id);
+    }
+  }, [screen, tab, selected, active, commercial.snapshot.portfolio, commercial.snapshot.needsRefresh,
+    commercial.snapshot.uncertain, commercialItems, commercialStudents, commercialStudentIssues, loadClientSummary]);
+
   useEffect(() => {
     if (typeof document === "undefined") return;
     const refreshOnReturn = () => {
@@ -643,9 +658,8 @@ export function useCoachWorkspaceController(input: {
   });
   const clientsView = buildCoachClientsView({
     tab, query, active, pending,
-    needsAgreementEpisodeIds: commercial.snapshot.needsRefresh || commercial.snapshot.uncertain
-      ? [] : commercial.snapshot.portfolio?.items.filter((item) => item.unlinkedAt === null
-        && item.status === "needs_agreement").map((item) => item.episodeId) ?? [],
+    portfolio: commercial.snapshot.needsRefresh || commercial.snapshot.uncertain ? null : commercial.snapshot.portfolio,
+    students: commercial.snapshot.needsRefresh || commercial.snapshot.uncertain ? {} : commercial.snapshot.students,
   });
 
   async function refreshRelations() {

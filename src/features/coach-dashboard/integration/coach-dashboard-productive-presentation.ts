@@ -18,6 +18,7 @@ import {
   formatCoachClpAmount,
   parseCoachMonthlyFeeInput,
 } from "../model/coach-dashboard-money";
+import type { CoachCommercialItem, CoachCommercialPortfolio } from "../model/coach-commercial-portfolio";
 
 const UNKNOWN_LABEL = "Sin información";
 
@@ -105,12 +106,33 @@ export function buildCoachDashboardView(input: {
   });
 }
 
-function activeRows(snapshot: CoachActiveRelationshipsSnapshot, needsAgreementIds: ReadonlySet<string>): readonly CoachClientRowView[] {
+const FREQUENCY_SHORT = { daily: "día", weekly: "semana", monthly: "mes", quarterly: "trimestre",
+  semiannual: "semestre", annual: "año" } as const;
+
+function billingLabel(item: CoachCommercialItem | undefined, today: string | undefined): string {
+  if (!item || item.unlinkedAt !== null || !today) return "Información de cobro no disponible";
+  if (item.status === "needs_agreement") return "Sin tarifa configurada";
+  const period = item.latestPeriod;
+  if (!period) return "Sin período comercial registrado";
+  const amount = `${formatCoachClpAmount(period.amountClp)} CLP/${FREQUENCY_SHORT[period.frequency]}`;
+  const due = dateLabel(`${period.endsBefore}T12:00:00Z`) ?? period.endsBefore;
+  if (item.status === "not_continuing") return `${amount} · No continúa · Finaliza el ${due}`;
+  if (period.endsBefore <= today) return `${amount} · Renovación pendiente · Venció el ${due}`;
+  if (period.startsOn > today) return `${amount} · Período programado · Inicia el ${dateLabel(`${period.startsOn}T12:00:00Z`) ?? period.startsOn}`;
+  if (period.paidAt === null) return `${amount} · Por cobrar · Vence el ${due}`;
+  if (item.agreementEnd && item.agreementEnd <= period.endsBefore) return `${amount} · Pagado · Finaliza el ${due}`;
+  return `${amount} · Pagado · Próxima renovación: ${due}`;
+}
+
+function activeRows(snapshot: CoachActiveRelationshipsSnapshot, portfolio: CoachCommercialPortfolio | null,
+  students: Readonly<Record<string, CoachCommercialItem>>): readonly CoachClientRowView[] {
+  const byId = new Map(portfolio?.items.map((item) => [item.episodeId, item]) ?? []);
   return snapshot.items.map((item) => Object.freeze({
     id: item.id,
     email: item.studentEmail,
     state: "active" as const,
-    metaLabel: needsAgreementIds.has(item.id) ? "Sin acuerdo comercial" : dateLabel(item.linkedAt),
+    metaLabel: null,
+    billingLabel: billingLabel(students[item.id] ?? byId.get(item.id), portfolio?.serverToday),
     name: item.studentName.trim() || null,
     initials: item.studentName.trim()
       ? item.studentName.trim().split(/\s+/u).slice(0, 2).map((part) => [...part][0]).join("")
@@ -134,7 +156,8 @@ function listContent(
   tab: CoachClientTab,
   active: CoachActiveRelationshipsSnapshot,
   pending: CoachPendingInvitationsSnapshot,
-  needsAgreementIds: ReadonlySet<string>,
+  portfolio: CoachCommercialPortfolio | null,
+  students: Readonly<Record<string, CoachCommercialItem>>,
 ): CoachClientsContentView {
   if (tab === "inactive") {
     return Object.freeze({ kind: "message", tone: "polite", label: "Bajas no disponibles" });
@@ -146,7 +169,7 @@ function listContent(
   if (snapshot.phase === "error" || snapshot.phase === "disposed") {
     return Object.freeze({ kind: "message", tone: "error", label: "No pudimos cargar esta lista." });
   }
-  const rows = tab === "active" ? activeRows(active, needsAgreementIds) : pendingRows(pending);
+  const rows = tab === "active" ? activeRows(active, portfolio, students) : pendingRows(pending);
   if (rows.length === 0) return Object.freeze({ kind: "empty", view: { kind: tab } });
   return Object.freeze({
     kind: "rows",
@@ -162,7 +185,8 @@ export function buildCoachClientsView(input: {
   readonly query: string;
   readonly active: CoachActiveRelationshipsSnapshot;
   readonly pending: CoachPendingInvitationsSnapshot;
-  readonly needsAgreementEpisodeIds?: readonly string[];
+  readonly portfolio?: CoachCommercialPortfolio | null;
+  readonly students?: Readonly<Record<string, CoachCommercialItem>>;
 }): CoachClientsViewModel {
   return Object.freeze({
     selectedTab: input.tab,
@@ -173,7 +197,7 @@ export function buildCoachClientsView(input: {
       inactive: countMetric(null),
     }),
     content: listContent(input.tab, input.active, input.pending,
-      new Set(input.needsAgreementEpisodeIds ?? [])),
+      input.portfolio ?? null, input.students ?? {}),
   });
 }
 
