@@ -28,6 +28,11 @@
 .row[data-state="inactive"] .chip { background: rgba(255, 255, 255, .09); color: rgba(255, 255, 255, .7); }
 .email { display: block; margin-bottom: 8px; font-size: 10px; color: rgba(255, 255, 255, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .billing { display: block; font-size: 10px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, .78); font-variant-numeric: tabular-nums; }
+.paymentChip { display: inline-block; padding: 3px 7px; border-radius: 20px; font-size: 8.5px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; vertical-align: baseline; }
+.paymentChip[data-tone="paid"] { background: rgba(74, 222, 128, .14); color: #4ade80; }
+.paymentChip[data-tone="unpaid"] { background: rgba(248, 113, 113, .14); color: #f87171; }
+.paymentChip[data-tone="warning"] { background: rgba(251, 191, 36, .14); color: #fbbf24; }
+.paymentChip[data-tone="neutral"] { background: rgba(255, 255, 255, .09); color: rgba(255, 255, 255, .7); }
 .meta { min-width: 0; overflow-wrap: anywhere; font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, .55); font-variant-numeric: tabular-nums; }
 .row[data-state="pending"] .meta { color: #fbbf24; }
 .chevron { flex: none; color: rgba(255, 255, 255, .55); }

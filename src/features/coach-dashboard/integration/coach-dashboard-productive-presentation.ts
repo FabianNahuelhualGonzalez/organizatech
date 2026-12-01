@@ -109,19 +109,33 @@ export function buildCoachDashboardView(input: {
 const FREQUENCY_SHORT = { daily: "día", weekly: "semana", monthly: "mes", quarterly: "trimestre",
   semiannual: "semestre", annual: "año" } as const;
 
-function billingLabel(item: CoachCommercialItem | undefined, today: string | undefined): string {
-  if (!item || item.unlinkedAt !== null || !today) return "Información de cobro no disponible";
-  if (item.status === "needs_agreement") return "Sin tarifa configurada";
+type ClientBilling = NonNullable<Extract<CoachClientRowView, { state: "active" }>["billing"]>;
+
+function clientBilling(item: CoachCommercialItem | undefined, today: string | undefined): ClientBilling {
+  if (!item || item.unlinkedAt !== null || !today)
+    return { kind: "message", label: "Información de cobro no disponible" };
+  if (item.status === "needs_agreement") return { kind: "message", label: "Sin tarifa configurada" };
   const period = item.latestPeriod;
-  if (!period) return "Sin período comercial registrado";
+  if (!period) return { kind: "message", label: "Sin período comercial registrado" };
   const amount = `${formatCoachClpAmount(period.amountClp)} CLP/${FREQUENCY_SHORT[period.frequency]}`;
   const due = dateLabel(`${period.endsBefore}T12:00:00Z`) ?? period.endsBefore;
-  if (item.status === "not_continuing") return `${amount} · No continúa · Finaliza el ${due}`;
-  if (period.endsBefore <= today) return `${amount} · Renovación pendiente · Venció el ${due}`;
-  if (period.startsOn > today) return `${amount} · Período programado · Inicia el ${dateLabel(`${period.startsOn}T12:00:00Z`) ?? period.startsOn}`;
-  if (period.paidAt === null) return `${amount} · Por cobrar · Vence el ${due}`;
-  if (item.agreementEnd && item.agreementEnd <= period.endsBefore) return `${amount} · Pagado · Finaliza el ${due}`;
-  return `${amount} · Pagado · Próxima renovación: ${due}`;
+  if (item.status === "not_continuing")
+    return { kind: "period", amount, status: "NO CONTINÚA", tone: "neutral", detail: `Finaliza el ${due}` };
+  if (period.endsBefore <= today)
+    return { kind: "period", amount, status: "VENCIDO", tone: "unpaid", detail: `Renovación pendiente · Venció el ${due}` };
+  if (period.startsOn > today)
+    return { kind: "period", amount, status: "PROGRAMADO", tone: "neutral",
+      detail: `Inicia el ${dateLabel(`${period.startsOn}T12:00:00Z`) ?? period.startsOn}` };
+  if (period.paidAt === null)
+    return { kind: "period", amount, status: "POR COBRAR", tone: "unpaid", detail: `Vence el ${due}` };
+  const isFinalPeriod = item.agreementEnd !== null && item.agreementEnd <= period.endsBefore;
+  const daysUntilDue = (Date.parse(`${period.endsBefore}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000;
+  if (daysUntilDue >= 1 && daysUntilDue <= 3)
+    return { kind: "period", amount, status: "POR VENCER", tone: "warning",
+      detail: isFinalPeriod ? `Pagado · Finaliza el ${due}` : `Pagado · Próxima renovación: ${due}` };
+  if (isFinalPeriod)
+    return { kind: "period", amount, status: "PAGADO", tone: "paid", detail: `Finaliza el ${due}` };
+  return { kind: "period", amount, status: "PAGADO", tone: "paid", detail: `Próxima renovación: ${due}` };
 }
 
 function activeRows(snapshot: CoachActiveRelationshipsSnapshot, portfolio: CoachCommercialPortfolio | null,
@@ -132,7 +146,7 @@ function activeRows(snapshot: CoachActiveRelationshipsSnapshot, portfolio: Coach
     email: item.studentEmail,
     state: "active" as const,
     metaLabel: null,
-    billingLabel: billingLabel(students[item.id] ?? byId.get(item.id), portfolio?.serverToday),
+    billing: clientBilling(students[item.id] ?? byId.get(item.id), portfolio?.serverToday),
     name: item.studentName.trim() || null,
     initials: item.studentName.trim()
       ? item.studentName.trim().split(/\s+/u).slice(0, 2).map((part) => [...part][0]).join("")

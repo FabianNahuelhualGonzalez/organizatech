@@ -26,7 +26,13 @@ export function CoachClientRow({ view, onOpen, coachId, loadStudentAvatar }: {
           <span className={styles.chip}>{STATE_LABELS[view.state]}</span>
         </span>
         {view.state !== "pending" && view.name !== null ? <span className={styles.email}>{view.email}</span> : null}
-        {view.state === "active" ? <span className={styles.billing}>{view.billingLabel ?? "Información de cobro no disponible"}</span>
+        {view.state === "active" ? <span className={styles.billing}>
+          {view.billing?.kind === "period" ? <>
+            <span>{view.billing.amount}</span>{" · "}
+            <span className={styles.paymentChip} data-tone={view.billing.tone}>{view.billing.status}</span>{" · "}
+            <span>{view.billing.detail}</span>
+          </> : view.billing?.label ?? "Información de cobro no disponible"}
+        </span>
           : view.metaLabel !== null ? <span className={styles.meta}>{view.metaLabel}</span> : null}
       </span>
       <ChevronRight className={styles.chevron} size={14} aria-hidden="true" />
