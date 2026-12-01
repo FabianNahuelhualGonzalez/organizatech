@@ -42,6 +42,12 @@ test("bounded overview validates server totals independently of visible rows", (
   const mapped = mapCoachCommercialOverview(overview);
   assert.equal(mapped.stats?.alertCount, 4);
   assert.equal(mapped.months[0].estimatedClp, 45000);
+  const financial = mapCoachCommercialOverview({ ...overview, stats: { ...overview.stats,
+    unpaidAmount: 45000, unpaidCount: 1, upcomingRenewalAmount: 70000, upcomingRenewalCount: 2 } });
+  assert.equal(financial.stats?.unpaidAmount, 45000);
+  assert.equal(financial.stats?.upcomingRenewalCount, 2);
+  assert.throws(() => mapCoachCommercialOverview({ ...overview, stats: { ...overview.stats,
+    unpaidAmount: -1, unpaidCount: 1, upcomingRenewalAmount: 70000, upcomingRenewalCount: 2 } }));
   assert.throws(() => mapCoachCommercialOverview({ ...overview, ownerId: episodeId }));
   assert.throws(() => mapCoachCommercialOverview({ ...overview,
     stats: { ...overview.stats, pendingAmount: -1 } }));

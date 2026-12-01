@@ -107,7 +107,7 @@ function capture<P extends object>(Component: (props: P) => ReactNode, props: P)
 
 test("dashboard composes approved sections in handoff order without topbar, dialog or forms", () => {
   const { tree, markup } = capture(CoachDashboardView, { view: dashboard(), actions: {} });
-  const order = ["Bienvenido", "INGRESO DE ESTE MES", "Tus alumnos", "Requieren tu atención",
+  const order = ["Bienvenido", "COBRADO ESTE MES", "Tus alumnos", "Requieren tu atención",
     "Accesos rápidos Coach", "Tus asesorías mes a mes", "Renovaciones del mes de prueba"];
   let previousIndex = -1;
   for (const label of order) {
@@ -131,16 +131,16 @@ test("income preserves mapper labels, distinguishes estimates and does not turn 
   const view = { ...dashboard().income, amount: unknown, comparisonLabel: null, formulaLabel: null,
     atRisk: unknown, potential: unknown, atRiskNote: null, potentialNote: null };
   const { markup } = capture(CoachIncomeCard, { view });
-  assert.equal((markup.match(/Sin información/g) ?? []).length, 3);
-  assert.equal((markup.match(/data-known="false"/g) ?? []).length, 3);
-  assert.match(markup, /Ingresos estimados, no pagos cobrados/);
+  assert.equal((markup.match(/Sin información/g) ?? []).length, 4);
+  assert.equal((markup.match(/data-known="false"/g) ?? []).length, 4);
+  assert.match(markup, /Pagos que confirmaste manualmente este mes/);
   assert.doesNotMatch(markup, /\$0|NaN|vs\./);
 });
 
 test("income tariff management keeps its button and calls navigation only on click", () => {
   let calls = 0;
   const { tree, markup } = capture(CoachIncomeCard, { view: dashboard().income, onManageRates: () => { calls += 1; } });
-  assert.match(markup, /Gestionar tarifas/);
+  assert.match(markup, /Ver alumnos/);
   assert.doesNotMatch(markup, /Editar tarifa/);
   assert.equal(calls, 0);
   buttons(tree)[0].props.onClick?.();
@@ -233,7 +233,7 @@ test("month details preserve zero losses without prefixing a negative sign", () 
   const { markup } = capture(CoachMonthDetail, { month: month("one", { left: metric(0, "0") }) });
   assert.match(markup, />0<\/dd>/);
   assert.doesNotMatch(markup, /−0|-0/);
-  assert.match(markup, /Ingreso estimado del mes/);
+  assert.match(markup, /Períodos iniciados en el mes/);
 });
 
 test("renewal amounts and dates are not recomputed from supplied row count or current clock", () => {

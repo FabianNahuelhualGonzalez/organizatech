@@ -12,6 +12,16 @@ export const POST_PERF_06_MIGRATION_OWNERSHIP = {
 const filename = "20261005000000_coach_commercial_portfolio_v1.sql";
 const source = readFileSync(`supabase/migrations/${filename}`, "utf8");
 const pageSource = readFileSync("supabase/migrations/20261005193856_coach_commercial_pagination_v1.sql", "utf8");
+const financialSource = readFileSync("supabase/migrations/20261201124846_coach_commercial_financial_summary_v1.sql", "utf8");
+
+test("financial summary preserves the existing RPC for older deployed clients", () => {
+  assert.match(financialSource, /create function public\.read_own_coach_commercial_overview_v2\(\)/);
+  assert.doesNotMatch(financialSource, /create or replace function public\.read_own_coach_commercial_overview\(\)/);
+  assert.match(financialSource, /v_owner uuid := private\.lock_coach_invitation_owner\(\)/);
+  assert.match(financialSource, /p\.coach_user_id = v_owner and p\.starts_on <= v_today/);
+  assert.match(financialSource, /e\.coach_user_id = v_owner and e\.ended_at is null/);
+  assert.match(financialSource, /revoke all on function public\.read_own_coach_commercial_overview_v2\(\) from public, anon, authenticated/);
+});
 
 test("bounded commercial reads keep owner scope and frozen migration ownership", () => {
   assert.equal(createHash("sha256").update(pageSource).digest("hex"),
