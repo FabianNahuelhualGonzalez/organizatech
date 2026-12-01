@@ -138,8 +138,10 @@ export function CoachWorkspaceBoundary({
           />
         ) : controller.screen === "alerts" ? (
           <section className={styles.alertsScreen} aria-label="Alumnos en alerta">
-            <AppBackButton onBack={controller.actions.openDashboard} />
-            <h2>Alumnos en alerta</h2>
+            <header className={styles.alertsHeader}>
+              <AppBackButton onBack={controller.actions.openDashboard} />
+              <h2>Alumnos en alerta</h2>
+            </header>
             <CoachAlertsCard view={controller.dashboardView.alerts} showAdd={false} onAlert={openCommercialStudent}
               onViewAlerts={controller.attentionBusy ? undefined : controller.actions.loadMoreAttention} />
           </section>
