@@ -1025,9 +1025,19 @@
 
 .workoutWeightField > span:first-child,
 .workoutSeriesField legend > span:first-child {
+  overflow: hidden;
   color: var(--active-workout-text-tertiary);
   font-size: 10px;
   font-weight: 600;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Misma altura de rótulo en KG y series para que ambos cuadros queden alineados. */
+.workoutWeightField > span:first-child,
+.workoutSeriesField legend {
+  height: 14px;
 }
 
 .workoutWeightInput {
