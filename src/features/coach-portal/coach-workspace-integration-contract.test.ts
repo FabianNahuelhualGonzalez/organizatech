@@ -24,6 +24,14 @@ test("el portal monta la composición productiva y la feature conserva sus runti
   assert.match(boundary, /<CoachDashboardView/);
   assert.match(boundary, /<CoachClientsView/);
   assert.match(boundary, /<CoachReportsView/);
+  assert.match(boundary, /<header className=\{styles\.alertsHeader\}>\s*<AppBackButton onBack=\{controller\.actions\.openDashboard\} \/>\s*<h2>Alumnos en alerta<\/h2>\s*<\/header>/);
+  const alertsCss = readFileSync("src/features/coach-portal/components/coach-workspace-boundary.module.css", "utf8");
+  const clientsCss = readFileSync("src/features/coach-clients/components/coach-clients-header.module.css", "utf8");
+  for (const rule of ["display: flex", "align-items: center", "gap: 6px"]) {
+    assert.ok(alertsCss.includes(rule) && clientsCss.includes(rule));
+  }
+  assert.match(alertsCss, /\.alertsHeader h2 \{[^}]*font-size: 15px; font-weight: 700;/);
+  assert.doesNotMatch(boundary, /← Volver al panel/);
   assert.match(controller, /useCoachReports/);
   assert.match(controller, /openReports/);
   for (const runtime of [

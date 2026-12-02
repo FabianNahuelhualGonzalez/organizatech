@@ -29,6 +29,10 @@ export type CoachClientRowView =
       readonly initials: string | null;
       /** Drawing proportion supplied by mapper; null means unavailable. */
       readonly progressRatio: number | null;
+      readonly billing?:
+        | { readonly kind: "message"; readonly label: string }
+        | { readonly kind: "period"; readonly amount: string; readonly status: string;
+            readonly tone: "paid" | "unpaid" | "warning" | "neutral"; readonly detail: string };
     })
   | (CoachClientRowBase & {
       readonly state: "inactive";

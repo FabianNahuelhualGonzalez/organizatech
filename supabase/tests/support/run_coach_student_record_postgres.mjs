@@ -98,10 +98,11 @@ try {
       id uuid primary key, send_batch_id uuid not null, student_name_snapshot text not null,
       snapshot jsonb not null, due_at timestamptz, reopened_at timestamptz,
       sent_at timestamptz not null, relationship_episode_id uuid not null,
-      coach_user_id uuid not null);
+      coach_user_id uuid not null, student_user_id uuid not null);
     create table private.evaluation_responses(
       assignment_id uuid primary key, state text, draft_updated_at timestamptz,
-      completed_at timestamptz, consent_confirmed boolean, answers jsonb);
+      completed_at timestamptz, consent_confirmed boolean, answers jsonb,
+      student_user_id uuid not null);
     create table private.evaluation_notifications(
       assignment_id uuid, created_at timestamptz, event_kind text);
     create function private.evaluation_status(timestamptz,text,timestamptz,timestamptz,timestamptz)
@@ -164,9 +165,9 @@ try {
       ('${ids.episode}','${ids.coach}','${ids.student}','Alumno QA','student@example.test',now(),null);
     insert into private.evaluation_assignments values
       ('${ids.assignment}','${ids.batch}','Alumno QA','{"name":"Anamnesis"}',null,null,now(),
-       '${ids.episode}','${ids.coach}');
+       '${ids.episode}','${ids.coach}','${ids.student}');
     insert into private.evaluation_responses values
-      ('${ids.assignment}','completed',null,now(),true,'{"answer":"respuesta"}');
+      ('${ids.assignment}','completed',null,now(),true,'{"answer":"respuesta"}','${ids.student}');
     insert into private.progress_checks values ('${ids.check}',current_date,null);
     insert into private.progress_assets values
       ('${ids.photo}','${ids.student}','photo','progress-check-photos','photo/a.jpg','image/jpeg',now(),now(),null,100),
@@ -193,6 +194,7 @@ try {
   await admin.query(sql("20261126200850_progress_photo_individual_sharing_v1.sql"));
   await admin.query(sql("20261126200900_coach_student_training_read_v1.sql"));
   await admin.query(sql("20261128121403_20261128143000_coach_reports_review_and_compare_v1.sql"));
+  await admin.query(sql("20261130180000_coach_evaluation_reports_inbox_v1.sql"));
   // Test-only wrappers emulate a Storage policy and the public Coach report
   // reader without exposing the private schema to authenticated clients.
   await admin.query(`
@@ -209,6 +211,26 @@ try {
   stage = "Coach report review and comparison";
   check((await value(coach, "select public.get_own_coach_progress_report($1) as value", [ids.report]))
     .reviewedAt === null, "opening does not review");
+  stage = "evaluation inbox";
+  const combined = await value(coach, "select public.page_own_coach_inbox_reports('all',null,'',20,0) as value");
+  check(combined.pending === 2 && combined.items.some((item) =>
+    item.id === ids.assignment && item.kind === "evaluation" && item.evaluationName === "Anamnesis"),
+  "completed anamnesis appears in combined inbox");
+  check((await value(coach, "select public.page_own_coach_inbox_reports('pending','evaluation','',20,0) as value"))
+    .items.length === 1, "evaluation filter preserves review state");
+  check((await value(coach, "select public.get_own_coach_inbox_report($1) as value", [ids.assignment]))
+    .evaluation.answers.answer === "respuesta", "Coach opens completed response");
+  await denied(value(other, "select public.get_own_coach_inbox_report($1) as value", [ids.assignment]),
+    "unrelated Coach cannot open anamnesis");
+  await denied(value(other, "select public.set_own_coach_inbox_report_reviewed($1,true) as value", [ids.assignment]),
+    "unrelated Coach cannot review anamnesis");
+  check((await value(coach, "select public.set_own_coach_inbox_report_reviewed($1,true) as value", [ids.assignment]))
+    .reviewedAt !== null, "explicit evaluation review persists");
+  check((await value(coach, "select public.page_own_coach_inbox_reports('reviewed','evaluation','',20,0) as value"))
+    .items.length === 1, "reviewed evaluation moves to reviewed filter");
+  check((await value(coach, "select public.set_own_coach_inbox_report_reviewed($1,false) as value", [ids.assignment]))
+    .reviewedAt === null, "evaluation review can be reverted");
+  stage = "Coach report review and comparison";
   const inbox = await value(coach,
     "select public.page_own_coach_progress_reports('pending',null,'',20,0) as value");
   check(inbox.pending === 1 && inbox.reviewed === 0 && inbox.items.length === 1
@@ -283,6 +305,10 @@ try {
   await admin.query("update private.coach_relationship_episodes set ended_at=now() where id=$1", [ids.episode]);
   await denied(value(coach, "select public.get_own_coach_progress_report($1) as value", [ids.report]),
     "ended relationship cannot open report");
+  await denied(value(coach, "select public.get_own_coach_inbox_report($1) as value", [ids.assignment]),
+    "ended relationship cannot open anamnesis");
+  check((await value(coach, "select public.page_own_coach_inbox_reports('all','evaluation','',20,0) as value"))
+    .items.length === 0, "ended relationship removes anamnesis from inbox");
   await denied(value(coach, "select public.get_own_coach_student_record_subject($1) as value",
     [ids.episode]), "ended Coach loses subject access");
   await denied(value(coach, "select public.get_own_coach_student_training_cycle_version($1,$2,1) as value",

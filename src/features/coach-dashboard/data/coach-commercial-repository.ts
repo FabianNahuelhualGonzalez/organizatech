@@ -7,6 +7,7 @@ import { paidRpcEnvelope, paidUuid } from "@/features/coach-clients/data/coach-p
 import { CoachCommercialError, type CoachCommercialCommand, type CoachCommercialErrorCode } from "./coach-commercial-contract";
 import { mapCoachCommercialCommand, mapCoachCommercialOverview, mapCoachCommercialPage,
   mapCoachCommercialPortfolio, mapCoachCommercialReceipt } from "./coach-commercial-validation";
+import { parseCoachFinanceDetailPage, type CoachFinanceDetailKind } from "./coach-finance-detail";
 
 function sanitize(error: unknown): CoachCommercialError {
   if (error instanceof CoachCommercialError) return new CoachCommercialError(error.code);
@@ -26,7 +27,7 @@ function sanitize(error: unknown): CoachCommercialError {
   return new CoachCommercialError("unavailable");
 }
 
-/** Isolated three-RPC client. A verified session is pinned for each operation;
+/** Isolated owner-scoped RPC client. A verified session is pinned for each operation;
  * the server derives Coach ownership and never accepts user IDs from this client.
  */
 export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInput) {
@@ -35,7 +36,9 @@ export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInpu
   if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 30_000) throw new CoachCommercialError("invalid_input");
 
   async function call(name: "read_own_coach_commercial" | "read_own_coach_commercial_overview"
-    | "read_own_coach_commercial_page" | "read_own_coach_commercial_operation" | "write_own_coach_commercial",
+    | "read_own_coach_commercial_overview_v2"
+    | "read_own_coach_commercial_page" | "read_own_coach_commercial_operation" | "write_own_coach_commercial"
+    | "read_own_coach_finance_detail",
     args: Readonly<Record<string, string | number | null>>, signal?: AbortSignal): Promise<unknown> {
     try {
       return await withCoachInvitationsDeadline(async (deadlineSignal, assertActive) => {
@@ -59,11 +62,21 @@ export function createCoachCommercialRepository(input: CoachPublicRpcRuntimeInpu
   }
 
   return Object.freeze({
+    async readFinanceDetail(kind: CoachFinanceDetailKind, offset = 0, signal?: AbortSignal) {
+      if (!["unpaid", "started", "renewals"].includes(kind) || !Number.isSafeInteger(offset)
+        || offset < 0 || offset > 10000) throw new CoachCommercialError("invalid_input");
+      return parseCoachFinanceDetailPage(await call("read_own_coach_finance_detail",
+        { p_kind: kind, p_offset: offset, p_limit: 20 }, signal));
+    },
     async read(signal?: AbortSignal) {
-      try { return mapCoachCommercialOverview(await call("read_own_coach_commercial_overview", {}, signal)); }
+      try { return mapCoachCommercialOverview(await call("read_own_coach_commercial_overview_v2", {}, signal)); }
       catch (error) {
         if (!(error instanceof CoachCommercialError) || error.code !== "migration_pending") throw error;
-        return mapCoachCommercialPortfolio(await call("read_own_coach_commercial", {}, signal));
+        try { return mapCoachCommercialOverview(await call("read_own_coach_commercial_overview", {}, signal)); }
+        catch (fallbackError) {
+          if (!(fallbackError instanceof CoachCommercialError) || fallbackError.code !== "migration_pending") throw fallbackError;
+          return mapCoachCommercialPortfolio(await call("read_own_coach_commercial", {}, signal));
+        }
       }
     },
     async readPage(kind: "items" | "periods" | "months", cursor: string | null,

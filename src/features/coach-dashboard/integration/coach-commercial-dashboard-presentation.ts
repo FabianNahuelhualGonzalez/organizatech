@@ -21,6 +21,19 @@ function initials(name: string): string {
   return name.trim().split(/\s+/u).slice(0, 2).map((part) => [...part][0] ?? "").join("");
 }
 
+const inactiveTrainingReason = "Sin entrenar desde hace 3 días o más";
+
+export function coachAttentionReason(reasons: readonly string[], lastTrainingOn: string | null,
+  serverToday: string): string {
+  const last = lastTrainingOn && /^\d{4}-\d{2}-\d{2}$/.test(lastTrainingOn)
+    ? Date.parse(`${lastTrainingOn}T12:00:00Z`) : NaN;
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(serverToday)
+    ? Date.parse(`${serverToday}T12:00:00Z`) : NaN;
+  const days = (today - last) / 86_400_000;
+  return reasons.map((reason) => reason === inactiveTrainingReason && Number.isSafeInteger(days) && days >= 3
+    ? `Sin entrenar desde hace ${days} días` : reason).join(" · ");
+}
+
 function sumAmounts(items: readonly CoachCommercialItem[]): number | null {
   let total = 0;
   for (const item of items) {
@@ -59,7 +72,7 @@ export function buildCoachCommercialDashboardView(input: {
     metric: input.attention ? count(input.attention.total) : unknown,
     rows: input.attention?.rows.map((row) => ({
       id: row.episodeId, clientName: row.studentName, initials: initials(row.studentName),
-      reason: row.reasons.join(" · "), whenLabel: null,
+      reason: coachAttentionReason(row.reasons, row.lastTrainingOn, input.attention!.serverToday), whenLabel: null,
       dateLabel: row.dueOn ? civilDate(row.dueOn) : row.lastTrainingOn ? civilDate(row.lastTrainingOn) : null,
       tone: row.reasons.includes("Pago vencido") ? "error" as const : "pending" as const,
     })) ?? [],
@@ -69,7 +82,8 @@ export function buildCoachCommercialDashboardView(input: {
   if (!portfolio) return {
     ...base,
     income: { ...base.income, amount: unknown, formulaLabel: null, atRisk: unknown,
-      potential: unknown, potentialLabel: "PAGOS CONFIRMADOS", potentialNote: null },
+      potential: unknown, potentialLabel: "PERÍODOS INICIADOS", potentialNote: null,
+      upcomingRenewals: unknown, upcomingNote: null },
     portfolio: { ...base.portfolio, alert: attentionView?.metric ?? unknown, inactive: unknown },
     alerts: { description: "Pagos, rutinas y entrenamientos que necesitan atención.", rows: attentionView?.rows ?? [],
       emptyLabel: attentionView?.emptyLabel ?? "Información no disponible", footerLabel: attentionView?.footerLabel ?? null },
@@ -80,7 +94,6 @@ export function buildCoachCommercialDashboardView(input: {
 
   const summary = summarizeCoachCommercialPortfolio(portfolio);
   const currentMonth = portfolio.months.find((month) => month.month === portfolio.currentMonth);
-  const monthlyRisk = summary.pendingRenewal.filter((item) => item.latestPeriod?.endsBefore.slice(0, 7) === portfolio.currentMonth);
   const alerts = new Map<string, { item: CoachCommercialItem; reason: string; tone: "pending" | "error" }>();
   for (const item of summary.needsAgreement) alerts.set(item.episodeId, { item, reason: "Sin acuerdo comercial", tone: "pending" });
   for (const item of summary.expiringSoon) alerts.set(item.episodeId, { item, reason: "Próximo a vencer", tone: "pending" });
@@ -93,7 +106,7 @@ export function buildCoachCommercialDashboardView(input: {
   const best = summary.months.find((month) => month.students === maxStudents && maxStudents > 0)?.month;
   const months = summary.months.map((month) => ({
     id: month.month, shortLabel: monthName(month.month, true), fullLabel: monthName(month.month),
-    ariaLabel: `${monthName(month.month)}: ${month.students} alumnos, ingreso estimado ${money(month.estimatedClp).label}`,
+    ariaLabel: `${monthName(month.month)}: ${month.students} alumnos, períodos iniciados por ${money(month.estimatedClp).label}`,
     students: count(month.students), joined: count(month.joined), left: count(month.left),
     leftTone: "neutral" as const, estimatedIncome: money(month.estimatedClp),
     confirmedPayments: money(month.confirmedPaymentsClp),
@@ -119,13 +132,16 @@ export function buildCoachCommercialDashboardView(input: {
 
   return {
     ...base,
-    income: { ...base.income, amount: money(currentMonth?.estimatedClp ?? null), comparisonLabel: null,
-      formulaLabel: currentMonth ? `${currentMonth.periodCount} períodos iniciados este mes` : null,
-      atRisk: money(currentMonth ? portfolio.stats?.monthlyRiskAmount ?? sumAmounts(monthlyRisk) : null),
-      atRiskNote: (portfolio.stats?.monthlyRiskCount ?? monthlyRisk.length)
-        ? `${portfolio.stats?.monthlyRiskCount ?? monthlyRisk.length} renovaciones pendientes` : null,
-      potential: money(currentMonth?.confirmedPaymentsClp ?? null), potentialLabel: "PAGOS CONFIRMADOS",
-      potentialNote: currentMonth ? "Este mes" : null },
+    income: { ...base.income, amount: money(currentMonth?.confirmedPaymentsClp ?? null), comparisonLabel: null,
+      formulaLabel: null,
+      atRisk: money(portfolio.stats?.unpaidAmount ?? null),
+      atRiskNote: portfolio.stats?.unpaidCount !== undefined
+        ? `${portfolio.stats.unpaidCount} períodos registrados sin pago confirmado` : null,
+      potential: money(currentMonth?.estimatedClp ?? null), potentialLabel: "PERÍODOS INICIADOS",
+      potentialNote: currentMonth ? `${currentMonth.periodCount} este mes; no equivale a cobros` : null,
+      upcomingRenewals: money(portfolio.stats?.upcomingRenewalAmount ?? null),
+      upcomingNote: portfolio.stats?.upcomingRenewalCount !== undefined
+        ? `${portfolio.stats.upcomingRenewalCount} posibles renovaciones en los próximos 30 días` : null },
     portfolio: { ...base.portfolio, active: count(summary.activeCount), alert: attentionView?.metric ?? count(summary.alertCount),
       pending: input.pendingInvitations === null ? unknown : count(input.pendingInvitations),
       inactive: count(summary.unlinkedCount) },

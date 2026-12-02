@@ -26,7 +26,7 @@ export function CoachMonthDetail({ month }: { readonly month: CoachMonthView }) 
         </div>
       </dl>
       <div className={styles.income}>
-        <span>Ingreso estimado del mes</span>
+        <span>Períodos iniciados en el mes</span>
         <strong className={common.number} data-known={month.estimatedIncome.value !== null}>{month.estimatedIncome.label}</strong>
       </div>
       {month.confirmedPayments ? <div className={styles.income}>

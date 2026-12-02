@@ -51,3 +51,14 @@ test("rediseño de reportes separa lectura y revisión sin relajar permisos", ()
   assert.match(update, /revoke all on function public\.get_own_coach_progress_report/);
   assert.doesNotMatch(update, /grant execute .* to anon|service_role/i);
 });
+
+test("anamnesis completada entra en reportes solo para el Coach vinculado y se revisa explícitamente", () => {
+  const update = readFileSync("supabase/migrations/20261130180000_coach_evaluation_reports_inbox_v1.sql", "utf8");
+  assert.match(update, /response\.state = 'completed'/g);
+  assert.match(update, /episode\.ended_at is null/g);
+  assert.match(update, /episode\.coach_user_id = v_coach/g);
+  assert.match(update, /create table private\.evaluation_report_reviews/);
+  assert.match(update, /create function public\.set_own_coach_inbox_report_reviewed/);
+  assert.match(update, /from public, anon, authenticated/);
+  assert.doesNotMatch(update, /grant execute .* to anon|service_role/i);
+});

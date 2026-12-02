@@ -48,7 +48,9 @@ function capture<P extends object>(Component: (props: P) => ReactNode, props: P)
 // Synthetic fixture data; not exported or present in productive components.
 const counts = { active: { value: 2, label: "2" }, pending: { value: null, label: "—" }, inactive: { value: 0, label: "0" } };
 const active: CoachClientRowView = { id: "accepted-one", state: "active", name: "Persona de prueba", initials: "PP",
-  email: "accepted@example.test", metaLabel: "2/8 sesiones", progressRatio: .25 };
+  email: "accepted@example.test", metaLabel: null, progressRatio: null,
+  billing: { kind: "period", amount: "$45.000 CLP/mes", status: "PAGADO", tone: "paid",
+    detail: "Próxima renovación: 5 dic" } };
 const pending: CoachClientRowView = { id: "invitation-one", state: "pending", email: "invited@example.test", metaLabel: "Enviado hace 1 día" };
 const inactive: CoachClientRowView = { id: "former-one", state: "inactive", name: null, initials: null,
   email: "former@example.test", metaLabel: "Hasta fecha civil provista" };
@@ -139,35 +141,28 @@ test("tabs forward clicks and arrow/Home/End keyboard events to the controller a
 });
 
 test("pending rows use only email identity even when untyped input includes a student's private name", () => {
-  const untyped = { ...pending, name: "PRIVATE_NAME", initials: "PRIVATE_INITIALS", progressRatio: .9 } as unknown as CoachClientRowView;
+  const untyped = { ...pending, name: "PRIVATE_NAME", initials: "PRIVATE_INITIALS",
+    billing: { kind: "period", amount: "PRIVATE_BILLING", status: "PAGADO", tone: "paid", detail: "PRIVATE_DATE" } } as unknown as CoachClientRowView;
   const { markup } = capture(CoachClientRow, { view: untyped });
   assert.match(markup, /invited@example\.test/); assert.match(markup, /PENDIENTE/);
-  assert.match(markup, /data-striped="true"/);
-  assert.doesNotMatch(markup, /PRIVATE_NAME|PRIVATE_INITIALS|90%|role="progressbar"|aria-valuenow/);
+  assert.doesNotMatch(markup, /PRIVATE_NAME|PRIVATE_INITIALS|PRIVATE_BILLING|PRIVATE_DATE|role="progressbar"|aria-valuenow/);
 });
 
-test("active link without a cycle stays active and does not invent session counts or a progress bar", () => {
-  const { markup } = capture(CoachClientRow, { view: { ...active, name: null, initials: null, metaLabel: null, progressRatio: null } });
+test("active link without commercial facts does not invent a charge or show the old progress bar", () => {
+  const { markup } = capture(CoachClientRow, { view: { ...active, name: null, initials: null, billing: undefined } });
   assert.match(markup, /ACTIVO/); assert.match(markup, /accepted@example\.test/);
-  assert.match(markup, /data-known="false"/);
+  assert.match(markup, /Información de cobro no disponible/);
   assert.doesNotMatch(markup, /0\/0|sesiones|style="width:|PENDIENTE|BAJA/);
 });
 
-test("active progress is drawing-only; row identity is stable and no callback fires while rendering", () => {
+test("active row shows actual billing summary and opens only on click", () => {
   const ids: string[] = [];
   const { markup, tree } = capture(CoachClientRow, { view: active, onOpen: (id) => ids.push(id) });
-  assert.match(markup, /style="width:25%"/); assert.match(markup, /2\/8 sesiones/);
+  assert.match(markup, /\$45\.000 CLP\/mes/); assert.match(markup, /data-tone="paid">PAGADO<\/span>/);
+  assert.match(markup, /Próxima renovación: 5 dic/);
   assert.equal(ids.length, 0); buttons(tree)[0].props.onClick?.();
   assert.deepEqual(ids, ["accepted-one"]);
   assert.equal(buttons(capture(CoachClientRow, { view: active }).tree)[0].props.disabled, true);
-});
-
-test("invalid or absent progress never produces NaN or an invented fraction", () => {
-  for (const progressRatio of [null, NaN, Infinity]) {
-    const { markup } = capture(CoachClientRow, { view: { ...active, progressRatio } });
-    assert.doesNotMatch(markup, /style="width:|NaN|Infinity/);
-  }
-  assert.match(capture(CoachClientRow, { view: { ...active, progressRatio: 0 } }).markup, /width:0%/);
 });
 
 test("inactive row displays supplied civil-date label and no cycle or relink mutation button", () => {

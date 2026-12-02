@@ -1,11 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { parseCoachEvaluationReport } from "@/features/evaluations/data/evaluations-repository";
+import type { CoachEvaluationAssignment } from "@/features/evaluations/model/evaluation-types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PATH_ID = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const PHOTO_PATH = new RegExp(`^${PATH_ID}/${PATH_ID}[.]jpg$`, "i");
 const MEDICAL_DOCUMENT_PATH = new RegExp(`^${PATH_ID}/${PATH_ID}[.]pdf$`, "i");
 
-export type CoachReportKind = "photos" | "medical_document";
+export type CoachReportKind = "photos" | "medical_document" | "evaluation";
 export interface CoachReportFilters {
   readonly status: "pending" | "reviewed" | "all";
   readonly kind: CoachReportKind | null;
@@ -27,6 +29,7 @@ export interface CoachReportSummary {
   readonly sentAt: string;
   readonly reviewedAt: string | null;
   readonly itemCount: number;
+  readonly evaluationName?: string | null;
 }
 
 export interface CoachReportItem {
@@ -51,6 +54,7 @@ export interface CoachReportDetail {
   readonly sentAt: string;
   readonly reviewedAt: string | null;
   readonly items: readonly CoachReportItem[];
+  readonly evaluation?: CoachEvaluationAssignment | null;
 }
 
 export class CoachReportsError extends Error {
@@ -80,7 +84,7 @@ function integer(value: unknown, minimum: number, maximum: number): number {
   return Number(value);
 }
 function parseKind(value: unknown): CoachReportKind {
-  if (value !== "photos" && value !== "medical_document") throw new CoachReportsError("unavailable");
+  if (value !== "photos" && value !== "medical_document" && value !== "evaluation") throw new CoachReportsError("unavailable");
   return value;
 }
 function parseSummary(value: unknown): CoachReportSummary {
@@ -90,6 +94,7 @@ function parseSummary(value: unknown): CoachReportSummary {
     studentUserId: uuid(row.studentUserId), episodeId: uuid(row.episodeId), kind: parseKind(row.kind),
     sentAt: timestamp(row.sentAt), reviewedAt: row.reviewedAt === null ? null : timestamp(row.reviewedAt),
     itemCount: integer(row.itemCount, 0, 30),
+    evaluationName: row.kind === "evaluation" ? text(row.evaluationName, 120) : null,
   };
 }
 function parseItem(value: unknown): CoachReportItem {
@@ -132,6 +137,7 @@ function parseDetail(value: unknown): CoachReportDetail {
     kind: parseKind(row.kind), message: row.message,
     sentAt: timestamp(row.sentAt), reviewedAt: row.reviewedAt === null ? null : timestamp(row.reviewedAt),
     items: row.items.map(parseItem),
+    evaluation: row.kind === "evaluation" ? parseCoachEvaluationReport(row.evaluation) : null,
   };
 }
 function parsePage(value: unknown): CoachReportPage {
@@ -157,14 +163,14 @@ export function createCoachReportsRepository(client: SupabaseClient) {
     async list(filters: CoachReportFilters, offset = 0): Promise<CoachReportPage> {
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > 10000
         || filters.query.length > 100) throw new CoachReportsError("unavailable");
-      return parsePage(await rpc("page_own_coach_progress_reports", {
+      return parsePage(await rpc("page_own_coach_inbox_reports", {
         p_status: filters.status, p_kind: filters.kind, p_query: filters.query.trim(),
         p_limit: 20, p_offset: offset,
       }));
     },
     async open(reportId: string): Promise<CoachReportDetail> {
       if (!UUID.test(reportId)) throw new CoachReportsError("unavailable");
-      return parseDetail(await rpc("get_own_coach_progress_report", { p_report_id: reportId }));
+      return parseDetail(await rpc("get_own_coach_inbox_report", { p_report_id: reportId }));
     },
     async previous(reportId: string): Promise<CoachReportDetail | null> {
       if (!UUID.test(reportId)) throw new CoachReportsError("unavailable");
@@ -173,7 +179,7 @@ export function createCoachReportsRepository(client: SupabaseClient) {
     },
     async review(reportId: string, reviewed: boolean): Promise<CoachReportDetail> {
       if (!UUID.test(reportId)) throw new CoachReportsError("unavailable");
-      return parseDetail(await rpc("set_own_coach_progress_report_reviewed", {
+      return parseDetail(await rpc("set_own_coach_inbox_report_reviewed", {
         p_report_id: reportId, p_reviewed: reviewed,
       }));
     },

@@ -56,10 +56,10 @@ test("interactive targets remain 44px, input 16px, and narrow layout uses named 
   assert.match(read("coach-client-row.module.css"), /@container coach-clients \(max-width:\s*359px\)/);
 });
 
-test("pending stripes never indicate progress and inactive rows do not multiply text opacity", () => {
+test("client billing text wraps without a misleading progress bar or multiplying text opacity", () => {
   const css = read("coach-client-row.module.css");
-  assert.match(css, /repeating-linear-gradient/);
-  assert.match(css, /\[data-striped="true"\]\s*\{\s*width:\s*100%/);
+  assert.match(css, /\.billing\s*\{[^}]*line-height:/);
+  assert.doesNotMatch(css, /repeating-linear-gradient|\.bar\s*\{/);
   assert.doesNotMatch(css, /opacity\s*:/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /text-overflow:\s*ellipsis/);

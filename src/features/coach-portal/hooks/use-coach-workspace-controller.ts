@@ -186,10 +186,16 @@ export function useCoachWorkspaceController(input: {
   }, [connection]);
   const [attention, setAttention] = useState<CoachStudentAttentionPage | null>(null);
   const [attentionBusy, setAttentionBusy] = useState(false);
+  const attentionRequestRef = useRef(0);
   const reloadAttention = useCallback(async () => {
     if (!attentionGateway) return;
-    try { setAttention(await attentionGateway.list()); }
-    catch { setAttention(null); }
+    const request = ++attentionRequestRef.current;
+    try {
+      const page = await attentionGateway.list();
+      if (request === attentionRequestRef.current) setAttention(page);
+    } catch {
+      if (request === attentionRequestRef.current) setAttention(null);
+    }
   }, [attentionGateway]);
   const loadMoreAttention = useCallback(async () => {
     if (!attentionGateway || !attention || attentionBusy || attention.rows.length >= attention.total) return;
@@ -206,7 +212,7 @@ export function useCoachWorkspaceController(input: {
     if (!attentionGateway) return;
     void reloadAttention();
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void reloadAttention(); }, 30_000);
-    return () => window.clearInterval(timer);
+    return () => { window.clearInterval(timer); attentionRequestRef.current += 1; };
   }, [attentionGateway, reloadAttention]);
   const reports = useCoachReports(connection);
   const [selectedMonthId, setSelectedMonthId] = useState<string | null>(null);
@@ -290,6 +296,21 @@ export function useCoachWorkspaceController(input: {
   const active = useControllerSnapshot(base?.active ?? null, EMPTY_ACTIVE);
   const pending = useControllerSnapshot(base?.pending ?? null, EMPTY_PENDING);
   const chatInterest = useControllerSnapshot(base?.chatInterest ?? null, EMPTY_CHAT_INTEREST);
+
+  const loadClientSummary = commercial.loadClientSummary;
+  const commercialItems = commercial.snapshot.portfolio?.items;
+  const commercialStudents = commercial.snapshot.students;
+  const commercialStudentIssues = commercial.snapshot.studentIssues;
+  useEffect(() => {
+    if (screen !== "clients" || tab !== "active" || selected || active.phase !== "ready"
+      || !commercial.snapshot.portfolio || commercial.snapshot.needsRefresh || commercial.snapshot.uncertain) return;
+    const loaded = new Set(commercialItems?.map((item) => item.episodeId) ?? []);
+    for (const item of active.items) {
+      if (!loaded.has(item.id) && !commercialStudents[item.id] && !commercialStudentIssues[item.id])
+        void loadClientSummary(item.id);
+    }
+  }, [screen, tab, selected, active, commercial.snapshot.portfolio, commercial.snapshot.needsRefresh,
+    commercial.snapshot.uncertain, commercialItems, commercialStudents, commercialStudentIssues, loadClientSummary]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -637,9 +658,8 @@ export function useCoachWorkspaceController(input: {
   });
   const clientsView = buildCoachClientsView({
     tab, query, active, pending,
-    needsAgreementEpisodeIds: commercial.snapshot.needsRefresh || commercial.snapshot.uncertain
-      ? [] : commercial.snapshot.portfolio?.items.filter((item) => item.unlinkedAt === null
-        && item.status === "needs_agreement").map((item) => item.episodeId) ?? [],
+    portfolio: commercial.snapshot.needsRefresh || commercial.snapshot.uncertain ? null : commercial.snapshot.portfolio,
+    students: commercial.snapshot.needsRefresh || commercial.snapshot.uncertain ? {} : commercial.snapshot.students,
   });
 
   async function refreshRelations() {
@@ -704,7 +724,7 @@ export function useCoachWorkspaceController(input: {
     confirmation,
     addClient,
     actions: {
-      openDashboard: () => setScreen("dashboard"),
+      openDashboard: () => { setScreen("dashboard"); void reloadAttention(); },
       openAlerts: () => { setScreen("alerts"); void reloadAttention(); },
       loadMoreAttention: () => { void loadMoreAttention(); },
       openReports: () => {
@@ -717,7 +737,7 @@ export function useCoachWorkspaceController(input: {
         void refreshRelations();
       },
       selectMonth: setSelectedMonthId,
-      openCommercialStudent(id: string) {
+      openCommercialStudent(id: string, verifiedName?: string) {
         if (active.items.some((item) => item.id === id)) {
           setSelected({ kind: "relationship", id });
           setTab("active");
@@ -726,8 +746,8 @@ export function useCoachWorkspaceController(input: {
         }
         const item = commercial.snapshot.portfolio?.items.find((candidate) => candidate.episodeId === id);
         const alerted = attention?.rows.find((candidate) => candidate.episodeId === id);
-        if ((!item || item.unlinkedAt !== null) && !alerted || !base) return;
-        const name = item?.studentName ?? alerted!.studentName;
+        const name = item?.studentName ?? alerted?.studentName ?? verifiedName;
+        if (!name || !base || (item?.unlinkedAt !== null && !alerted && !verifiedName)) return;
         setQuery(name);
         base.active.setQuery(name);
         void base.active.reload();

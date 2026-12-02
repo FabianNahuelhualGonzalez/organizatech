@@ -11,7 +11,12 @@
 .amount { min-width: 0; font-size: 31px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
 .delta { font-size: 11px; font-weight: 700; line-height: 1.5; }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid rgba(255, 255, 255, .1); }
-.split > div { min-width: 0; padding: 12px 15px; }
-.split > div:first-child { border-right: 1px solid rgba(255, 255, 255, .1); }
+.split > .detail { min-width: 0; padding: 12px 15px; }
+.split > .detail:first-child { border-right: 1px solid rgba(255, 255, 255, .1); }
+.split > .detail:only-child { border-right: 0; }
 .split strong { font-size: 14px; }
+.detail { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.detail:disabled { cursor: default; }
+.detail:not(:disabled):hover { background: rgba(60, 122, 255, .09); }
+.detail:focus-visible { outline: 2px solid #8fb2ff; outline-offset: -3px; }
 @container (max-width: 359px) { .amount { font-size: 27px; } }

@@ -1,0 +1,15 @@
+.screen { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; color: #fff; }
+.header { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.header h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.description { margin: 12px 0 18px; color: rgba(255,255,255,.65); font-size: 12px; line-height: 1.5; }
+.total { font-size: 14px; font-weight: 700; }
+.list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.list li { min-width: 0; }
+.list button { display: grid; gap: 6px; width: 100%; min-height: 44px; padding: 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; color: inherit; background: #0b1622; text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
+.list button span:not(.name) { color: rgba(255,255,255,.65); font-size: 11px; }
+.list button:disabled { cursor: default; }
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.empty { color: rgba(255,255,255,.65); font-size: 12px; }
+.empty button, .more { min-height: 44px; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.more { margin-top: 16px; padding: 8px 14px; }
+.list button:focus-visible, .more:focus-visible, .empty button:focus-visible { outline: 2px solid #8fb2ff; outline-offset: 2px; }
