@@ -148,7 +148,7 @@ export default function HomePage() {
         <HowItWorks />
       </section>
 
-      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight}`} id="producto">
+      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight} ${styles.productSection}`} id="producto">
         <div className={`${styles.sectionIntro} ${styles.center}`}>
           <h2>Interactúa con nuestra aplicación para que te familiarices</h2>
           <p className={styles.swipeHint}>Interactúa y desliza para ver más <span aria-hidden="true">→</span></p>

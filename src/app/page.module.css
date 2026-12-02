@@ -1289,6 +1289,37 @@
   }
 }
 
+/* ===== Celular (≤ 680): sin teléfono en el hero; el carrusel va justo después y luego "Así funciona" ===== */
+@media (max-width: 680px) {
+  .site {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header,
+  .hero {
+    order: -2;
+  }
+
+  .productSection {
+    order: -1;
+    padding-top: 8px;
+  }
+
+  .heroStage {
+    display: none;
+  }
+
+  .beta {
+    gap: 6px;
+    border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    text-align: center;
+  }
+}
+
 /* ===== Pantallas muy angostas (iPhone SE, plegables cerrados) ===== */
 @media (max-width: 360px) {
   .wrap,
