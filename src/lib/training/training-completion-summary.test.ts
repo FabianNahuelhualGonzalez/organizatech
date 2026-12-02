@@ -4,6 +4,7 @@ import type { ExerciseTemplate, TrainingSession } from "@/lib/progress/types";
 import {
   activeWorkoutCompletionMessages,
   buildCycleScopedWorkoutCompletionEntries,
+  getLastCompletedExerciseWeight,
   buildLegacyWorkoutCompletionEntries,
   captureActiveWorkoutCompletionContext,
   prepareActiveWorkoutCompletion,
@@ -619,6 +620,14 @@ async function runCompletionDecompositionTests() {
     assert.equal(fromHistory.entries[0].weight, 20.2);
     assert.equal(fromHistory.entries[0].previousWeight, 18, "se persiste el peso real anterior, no el plan de 40 kg");
   }
+  assert.equal(getLastCompletedExerciseWeight({
+    sessions: [completionSession({ entries: [previousEntry] })],
+    exerciseLineageId: "lineage-1", exerciseId: "other-exercise",
+  }), 18, "la tabla usa la última carga por linaje aunque cambie el ID del ejercicio");
+  assert.equal(getLastCompletedExerciseWeight({
+    sessions: [completionSession({ entries: [previousEntry] })],
+    exerciseLineageId: "unseen", exerciseId: "other-exercise",
+  }), null, "sin historial la tabla muestra ausencia, no el 0 kg del plan");
   assert.deepEqual(drafts, draftsBeforeEntries, "el builder cycle-scoped no muta drafts");
   assert.deepEqual(exercises, exercisesBeforeEntries, "el builder cycle-scoped no muta ejercicios");
 

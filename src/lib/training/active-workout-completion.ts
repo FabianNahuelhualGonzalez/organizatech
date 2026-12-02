@@ -287,7 +287,7 @@ export function buildCycleScopedWorkoutCompletionEntries(input: {
       exerciseId: cycleExercise.sourceLegacyExerciseId ?? null,
       exerciseLineageId: cycleExercise.exerciseLineageId,
       weight: readCompletionWeight(draft.weight),
-      previousWeight: findPreviousCompletedWeight({
+      previousWeight: getLastCompletedExerciseWeight({
         sessions: input.previousSessions ?? [],
         cycleId: input.cycleId,
         exerciseLineageId: cycleExercise.exerciseLineageId,
@@ -304,32 +304,36 @@ export function buildCycleScopedWorkoutCompletionEntries(input: {
   return { kind: "ready", entries };
 }
 
-function findPreviousCompletedWeight(input: {
+export function getLastCompletedExerciseWeight(input: {
   sessions: readonly TrainingSession[];
-  cycleId: string;
+  cycleId?: string | null;
   exerciseLineageId?: string | null;
-  trainingCycleExerciseId: string;
+  trainingCycleExerciseId?: string | null;
+  exerciseId?: string | null;
   trainedDate?: string;
 }): number | null {
   const lineageId = input.exerciseLineageId?.trim() || null;
+  const matches = (entry: TrainingSession["entries"][number]) => lineageId
+    ? entry.exerciseLineageId === lineageId
+    : input.trainingCycleExerciseId
+      ? entry.trainingCycleExerciseId === input.trainingCycleExerciseId
+      : entry.exerciseId === input.exerciseId;
   const latestMatchingSession = input.sessions
     .filter((session) => session.status === "completed" && !session.deletedAt
-      && (lineageId || session.cycleId === input.cycleId)
+      && (lineageId || !input.cycleId || session.cycleId === input.cycleId)
       && (!input.trainedDate || session.trainedDate.slice(0, 10) <= input.trainedDate.slice(0, 10)))
     .sort((left, right) => {
       const leftTime = Date.parse(left.completedAt ?? left.trainedAt);
       const rightTime = Date.parse(right.completedAt ?? right.trainedAt);
       return (Number.isFinite(rightTime) ? rightTime : 0) - (Number.isFinite(leftTime) ? leftTime : 0);
     })
-    .find((session) => session.entries.some((entry) =>
-      lineageId ? entry.exerciseLineageId === lineageId : entry.trainingCycleExerciseId === input.trainingCycleExerciseId));
+    .find((session) => session.entries.some((entry) => matches(entry)
+      && Number.isFinite(entry.weight) && entry.weight > 0));
   if (!latestMatchingSession) return null;
   const weights = latestMatchingSession.entries
-    .filter((entry) => lineageId
-      ? entry.exerciseLineageId === lineageId
-      : entry.trainingCycleExerciseId === input.trainingCycleExerciseId)
+    .filter(matches)
     .map((entry) => entry.weight)
-    .filter((weight) => Number.isFinite(weight) && weight >= 0);
+    .filter((weight) => Number.isFinite(weight) && weight > 0);
   return weights.length ? Math.max(...weights) : null;
 }
 

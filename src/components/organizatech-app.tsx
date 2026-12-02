@@ -5143,6 +5143,7 @@ export function OrganizatechApp({
           flexibleSchedule={flexibleSchedule}
           routine={visibleRoutine}
           exercises={dayExercises}
+          historicalSessions={calendarNormalizedTrainingSessions}
           targetSummary={targetSummary}
           activeIndex={activeExerciseIndex}
           setActiveIndex={(index) => {
