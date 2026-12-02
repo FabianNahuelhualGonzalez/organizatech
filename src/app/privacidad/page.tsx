@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fill, LegalBox, LegalPage, LegalTable } from "../landing/legal-page";
+import { LEGAL_OWNER, LegalBox, LegalEmail, LegalPage, LegalTable } from "../landing/legal-page";
 
 export const metadata: Metadata = {
   title: "Política de privacidad · Organizatech",
@@ -34,12 +34,11 @@ export default function PrivacyPage() {
 
       <h2 id="responsable">1. Quién es responsable de tus datos</h2>
       <p>
-        El responsable del tratamiento de tus datos personales es <Fill>[nombre o razón social]</Fill>, RUT{" "}
-        <Fill>[RUT]</Fill>, con domicilio en <Fill>[domicilio]</Fill>, Chile (en adelante, “Organizatech”).
+        El responsable del tratamiento de tus datos personales es {LEGAL_OWNER}, persona natural, con domicilio en
+        Santiago, Chile (en adelante, “Organizatech”).
       </p>
       <p>
-        Para cualquier consulta sobre tus datos o para ejercer tus derechos, escríbenos a{" "}
-        <Fill>[correo de privacidad]</Fill>.
+        Para cualquier consulta sobre tus datos o para ejercer tus derechos, escríbenos a <LegalEmail />.
       </p>
 
       <h2 id="datos">2. Qué datos tratamos</h2>
@@ -98,21 +97,21 @@ export default function PrivacyPage() {
       <p>Usamos proveedores que tratan datos por cuenta nuestra y bajo nuestras instrucciones:</p>
       <ul>
         <li>Base de datos, autenticación y almacenamiento de archivos: Supabase.</li>
-        <li>Alojamiento del sitio: <Fill>[proveedor de hosting]</Fill>.</li>
-        <li>Envío de correos: <Fill>[proveedor de correo: Resend / Brevo]</Fill>.</li>
+        <li>Alojamiento del sitio: Vercel.</li>
+        <li>Envío de correos: Brevo.</li>
       </ul>
       <h3>Transferencias internacionales</h3>
       <p>
-        Algunos de estos proveedores almacenan datos fuera de Chile, en <Fill>[país o región de los servidores]</Fill>.
-        En esos casos exigimos medidas de protección adecuadas.
+        Estos proveedores almacenan o procesan datos fuera de Chile, en Brasil y Estados Unidos. En esos casos
+        exigimos medidas de protección adecuadas.
       </p>
       <h3>Autoridades</h3>
       <p>Cuando la ley lo exija.</p>
 
       <h2 id="conservacion">7. Cuánto tiempo los guardamos</h2>
       <p>
-        Mientras tu cuenta esté activa. Si la eliminas, borramos o anonimizamos tus datos en un plazo de{" "}
-        <Fill>[plazo, ej. 30 días]</Fill>, salvo los que debamos conservar por obligación legal.
+        Mientras tu cuenta esté activa. Si la eliminas, borramos o anonimizamos tus datos en un plazo de 30 días,
+        salvo los que debamos conservar por obligación legal.
       </p>
 
       <h2 id="derechos">8. Tus derechos</h2>
@@ -127,7 +126,7 @@ export default function PrivacyPage() {
       </ul>
       <LegalBox>
         <p>
-          <b>Cómo ejercerlos:</b> escribe a <Fill>[correo de privacidad]</Fill> desde el correo de tu cuenta, indicando
+          <b>Cómo ejercerlos:</b> escribe a <LegalEmail /> desde el correo de tu cuenta, indicando
           qué derecho quieres ejercer. Responderemos dentro de los plazos que establece la ley.
         </p>
       </LegalBox>
@@ -143,8 +142,8 @@ export default function PrivacyPage() {
 
       <h2 id="menores">10. Menores de edad</h2>
       <p>
-        Organizatech está dirigido a personas mayores de <Fill>[edad mínima, ej. 18]</Fill> años.{" "}
-        <Fill>[Definir si se permiten menores con autorización de sus padres o representantes.]</Fill>
+        Organizatech está dirigido a personas mayores de 18 años. No permitimos que menores de edad creen una cuenta;
+        si detectamos una, la eliminaremos junto con sus datos.
       </p>
 
       <h2 id="cambios">11. Cambios a esta política</h2>

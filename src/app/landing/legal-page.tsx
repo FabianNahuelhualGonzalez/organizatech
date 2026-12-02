@@ -5,16 +5,20 @@ import { CookieNotice } from "./cookie-notice";
 import { landingMono } from "./fonts";
 import styles from "./legal.module.css";
 
+// Datos del responsable publicados en las páginas legales y el footer.
+export const LEGAL_OWNER = "Fabián Elías Nahuelhual González";
+export const LEGAL_EMAIL = "fa.nahuelhual.g@gmail.com";
+export const LEGAL_UPDATED_AT = "2 de diciembre de 2026";
+
+export function LegalEmail() {
+  return <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>;
+}
+
 type LegalPageProps = {
   title: string;
   toc: readonly { id: string; label: string }[];
   children: ReactNode;
 };
-
-// Dato que el dueño de producto debe completar antes de publicar en PROD.
-export function Fill({ children }: { children: ReactNode }) {
-  return <span className={styles.fill}>{children}</span>;
-}
 
 export function LegalTable({ head, rows }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[] }) {
   return (
@@ -59,12 +63,7 @@ export function LegalPage({ title, toc, children }: LegalPageProps) {
         <article className={styles.article}>
           <p className={styles.kicker}>Legal</p>
           <h1>{title}</h1>
-          <p className={styles.meta}>Última actualización: <Fill>[fecha de publicación]</Fill></p>
-          {/* Aviso visible sólo mientras el documento es borrador. Debe quitarse antes de PROD. */}
-          <div className={styles.draft} role="note">
-            <b>Borrador para revisión legal.</b> Los textos en amarillo deben completarse y un abogado debe validar el
-            documento antes de publicarlo. Este aviso no se publica.
-          </div>
+          <p className={styles.meta}>Última actualización: {LEGAL_UPDATED_AT}</p>
           {children}
         </article>
       </main>
