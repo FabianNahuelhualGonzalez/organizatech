@@ -215,10 +215,10 @@ export function compareTrainingCompletionSummary(
   const exercises = summary.exercises.map((exercise): TrainingCompletionComparedExercise => {
     if (exercise.comparisonStatus === "pending") return { ...exercise, state: "pending" };
     if (exercise.comparisonStatus !== "ready") return { ...exercise, state: "new" };
-    if (exercise.repsTone === "positive") return { ...exercise, state: "up" };
+    if (exercise.weightTone === "danger") return { ...exercise, state: "down" };
     if (exercise.repsTone === "danger") return { ...exercise, state: "down" };
     if (exercise.weightTone === "positive") return { ...exercise, state: "up" };
-    if (exercise.weightTone === "danger") return { ...exercise, state: "down" };
+    if (exercise.repsTone === "positive") return { ...exercise, state: "up" };
     return { ...exercise, state: "eq" };
   });
   const comparables = exercises.filter((exercise) =>

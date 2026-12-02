@@ -15,6 +15,7 @@ import { ExerciseGoalsCard } from "@/features/active-workout/components/Exercise
 import { ExerciseLastPerformancePanel } from "@/features/active-workout/components/ExerciseLastPerformancePanel";
 import {
   buildActiveWorkoutSheetGoals,
+  getLastRecordedWeight,
   getActiveWorkoutSeriesColumns,
   type ActiveWorkoutRegistrationCommit,
   type ActiveWorkoutSheetPanel,
@@ -23,7 +24,7 @@ import type { ActiveWorkoutHistoryPublicationStatus } from "@/features/active-wo
 import { formatDecimalEs } from "@/lib/progress/weight-format";
 import type { ExerciseTemplate } from "@/lib/progress/types";
 import type { ExerciseLastObservationPresentation } from "@/lib/training/exercise-last-observation-presentation";
-import type { ExerciseLastPerformancePresentation } from "@/lib/training/exercise-last-performance-presentation";
+import type { ExerciseLastPerformancePresentation, ExerciseLastPerformancePresentationInput } from "@/lib/training/exercise-last-performance-presentation";
 import type { ExerciseDraft } from "@/lib/training/training-exercise-draft";
 
 const FOCUSABLE_SELECTOR = [
@@ -49,6 +50,7 @@ export interface ExerciseRegistrationSheetProps {
   registrationCommit: ActiveWorkoutRegistrationCommit | null;
   isBusy: boolean;
   performancePresentation: ExerciseLastPerformancePresentation;
+  latestExercisePerformance: ExerciseLastPerformancePresentationInput["latest"];
   performanceStatus: ActiveWorkoutHistoryPublicationStatus;
   observationPresentation: ExerciseLastObservationPresentation;
   observationValue: string;
@@ -72,6 +74,7 @@ export function ExerciseRegistrationSheet({
   registrationCommit,
   isBusy,
   performancePresentation,
+  latestExercisePerformance,
   performanceStatus,
   observationPresentation,
   observationValue,
@@ -89,7 +92,8 @@ export function ExerciseRegistrationSheet({
   const weightInputRef = useRef<HTMLInputElement>(null);
   const titleId = `exercise-sheet-title-${exercise.id}`;
   const descriptionId = `exercise-sheet-description-${exercise.id}`;
-  const goals = buildActiveWorkoutSheetGoals(exercise, draft);
+  const goals = buildActiveWorkoutSheetGoals(exercise, draft, performanceStatus === "ready" ? latestExercisePerformance : null);
+  const suggestedWeight = performanceStatus === "ready" ? getLastRecordedWeight(latestExercisePerformance) : null;
   const columns = getActiveWorkoutSeriesColumns(exercise.targetSets);
   const hasTwoRows = exercise.targetSets > columns;
   const seriesGridStyle: SeriesGridStyle = {
@@ -174,7 +178,7 @@ export function ExerciseRegistrationSheet({
             </div>
             <h2 id={titleId} title={exercise.name}>{exercise.name}</h2>
             <p id={descriptionId}>
-              Objetivo {exercise.targetSets} × {exercise.targetReps} × {formatDecimalEs(exercise.baseWeight)}kg
+              Objetivo {exercise.targetSets} × {exercise.targetReps}{exercise.baseWeight > 0 ? ` × ${formatDecimalEs(exercise.baseWeight)} kg` : ""}
             </p>
           </div>
           <button className={styles.workoutSheetClose} type="button" aria-label="Cerrar" onClick={onClose}>
@@ -186,14 +190,14 @@ export function ExerciseRegistrationSheet({
           {videoReference ?? null}
           <div className={styles.workoutCapture} data-rows={hasTwoRows ? "2" : "1"}>
             <label className={styles.workoutWeightField}>
-              <span>KG utilizado</span>
+              <span>KG</span>
               <span className={styles.workoutWeightInput}>
                 <input
                   ref={weightInputRef}
                   type="text"
                   inputMode="decimal"
                   autoComplete="off"
-                  placeholder={formatDecimalEs(exercise.baseWeight)}
+                  placeholder={formatDecimalEs(suggestedWeight ?? exercise.baseWeight)}
                   value={draft.weight}
                   onChange={(event) => onWeightChange(event.target.value)}
                 />

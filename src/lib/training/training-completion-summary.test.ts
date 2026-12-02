@@ -4,6 +4,7 @@ import type { ExerciseTemplate, TrainingSession } from "@/lib/progress/types";
 import {
   activeWorkoutCompletionMessages,
   buildCycleScopedWorkoutCompletionEntries,
+  getLastCompletedExerciseWeight,
   buildLegacyWorkoutCompletionEntries,
   captureActiveWorkoutCompletionContext,
   prepareActiveWorkoutCompletion,
@@ -135,6 +136,18 @@ import type { ExerciseDraft } from "@/lib/training/training-exercise-draft";
   assert.equal(comparison.previousTotalReps, 275);
   assert.equal(comparison.currentTotalReps, 249);
   assert.equal(comparison.totalRepsDifference, -26);
+
+  const mixed = compareTrainingCompletionSummary(buildTrainingCompletionSummary({
+    ...baseInput(),
+    exercises: [exercise("mixed", "Press", [12], "17", "lineage-mixed")],
+    historicalByExerciseId: {
+      mixed: { status: "ready", latest: performance({
+        sessionId: "previous", exerciseLineageId: "lineage-mixed", trainedDate: "2026-10-14",
+        reps: [10], weights: [18],
+      }) },
+    },
+  }));
+  assert.equal(mixed.exercises[0].state, "down", "bajar de 18 a 17 kg no se clasifica como mejora por subir reps");
 
   const firstSession = compareTrainingCompletionSummary(buildTrainingCompletionSummary({
     ...baseInput(),
@@ -584,6 +597,37 @@ async function runCompletionDecompositionTests() {
       observation: "",
     },
   ]);
+  const previousEntry = {
+    id: "previous-entry", sessionId: "previous-session", cycleId: "cycle-1",
+    cycleDayId: "cycle-day-1", trainingCycleExerciseId: "exercise-1",
+    exerciseLineageId: "lineage-1", exerciseId: "legacy-exercise-1",
+    exerciseName: "Press", routine: "Rutina A", week: 1, date: "2026-07-01",
+    targetSets: 2, targetReps: 10, weight: 18, previousWeight: 20.2, reps: [10, 10],
+  };
+  const fromHistory = buildCycleScopedWorkoutCompletionEntries({
+    cycleId: "cycle-1", cycleDay: cyclePreparation.cycleDay,
+    exercises: [exercises[0]], drafts: { ...drafts, "exercise-1": { ...drafts["exercise-1"], weight: "20,2" } },
+    entryIds: ["new-entry"], dayLabel: "Miércoles", readinessNote: "Sin nota",
+    trainedDate: "2026-07-08",
+    previousSessions: [
+      completionSession({ id: "previous-session", entries: [previousEntry] }),
+      completionSession({ id: "future-session", trainedDate: "2026-07-15", entries: [{ ...previousEntry, weight: 99 }] }),
+      completionSession({ id: "deleted-session", deletedAt: "2026-07-07", entries: [{ ...previousEntry, weight: 99 }] }),
+    ],
+  });
+  assert.equal(fromHistory.kind, "ready");
+  if (fromHistory.kind === "ready") {
+    assert.equal(fromHistory.entries[0].weight, 20.2);
+    assert.equal(fromHistory.entries[0].previousWeight, 18, "se persiste el peso real anterior, no el plan de 40 kg");
+  }
+  assert.equal(getLastCompletedExerciseWeight({
+    sessions: [completionSession({ entries: [previousEntry] })],
+    exerciseLineageId: "lineage-1", exerciseId: "other-exercise",
+  }), 18, "la tabla usa la última carga por linaje aunque cambie el ID del ejercicio");
+  assert.equal(getLastCompletedExerciseWeight({
+    sessions: [completionSession({ entries: [previousEntry] })],
+    exerciseLineageId: "unseen", exerciseId: "other-exercise",
+  }), null, "sin historial la tabla muestra ausencia, no el 0 kg del plan");
   assert.deepEqual(drafts, draftsBeforeEntries, "el builder cycle-scoped no muta drafts");
   assert.deepEqual(exercises, exercisesBeforeEntries, "el builder cycle-scoped no muta ejercicios");
 

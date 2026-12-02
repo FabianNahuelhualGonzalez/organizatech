@@ -4421,6 +4421,8 @@ export function OrganizatechApp({
           entryIds: validExercises.map(() => createId()),
           dayLabel: visibleDay,
           readinessNote,
+          previousSessions: calendarNormalizedTrainingSessions,
+          trainedDate: preparation.trainedDate,
         });
         if (entriesResult.kind === "blocked") {
           routineBuilder.publishNotice(entriesResult.message);
@@ -5141,6 +5143,7 @@ export function OrganizatechApp({
           flexibleSchedule={flexibleSchedule}
           routine={visibleRoutine}
           exercises={dayExercises}
+          historicalSessions={calendarNormalizedTrainingSessions}
           targetSummary={targetSummary}
           activeIndex={activeExerciseIndex}
           setActiveIndex={(index) => {

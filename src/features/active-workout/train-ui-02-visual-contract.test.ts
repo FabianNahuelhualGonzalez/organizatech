@@ -373,7 +373,7 @@ test("anchos deterministas: rutina 320/393 compacta; hoja 320 compacta; 430/768 
     assert.ok(Math.abs(routineWidth - item.routineWidth) < 0.001);
     assert.equal(sheetWidth, item.sheetWidth);
   }
-  assert.match(stylesSource, /--active-workout-plan-grid: minmax\(0, 1fr\) 46px 46px 48px/);
+  assert.match(stylesSource, /--active-workout-plan-grid: minmax\(0, 1fr\) 40px 38px 60px/);
   assert.match(stylesSource, /--active-workout-table-heading: 12px/);
   assert.match(stylesSource, /width: min\(100%, 430px\)/);
   assert.doesNotMatch(stylesSource, /overflow-x:\s*(?:auto|scroll)/);
