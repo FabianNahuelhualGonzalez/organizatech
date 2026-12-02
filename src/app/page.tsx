@@ -1,6 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CookieNotice } from "./landing/cookie-notice";
+import { landingMono } from "./landing/fonts";
+import { ConsentIcon, DocumentIcon, LockIcon, PersonIcon } from "./landing/icons";
+import { ProductShowcase } from "./landing/product-showcase";
+import { RegisterScreen } from "./landing/screens";
+import { SiteFooter } from "./landing/site-footer";
 import { MobileMenu } from "./mobile-menu";
 import styles from "./page.module.css";
 
@@ -9,6 +15,19 @@ export const metadata: Metadata = {
   description:
     "Organiza tu rutina, registra cada sesión y entiende tu progreso sin depender de notas sueltas.",
 };
+
+// Zonas seguras (notch, isla dinámica y barra de inicio) sólo en el sitio público.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
+
+const navigationItems = [
+  { href: "#producto", label: "Producto" },
+  { href: "#como-funciona", label: "Cómo funciona" },
+  { href: "#coaches", label: "Coaches" },
+  { href: "#privacidad", label: "Privacidad" },
+  { href: "#preguntas", label: "Preguntas" },
+];
 
 const workflow = [
   {
@@ -37,24 +56,68 @@ const workflow = [
   },
 ];
 
-const connectedData = [
-  "Tu planificación semanal",
-  "Cada sesión completada",
-  "El peso y las repeticiones",
-  "Cómo llegaste a entrenar",
-  "La evolución de cada ejercicio",
-  "El resultado de todo el ciclo",
+const privacyCards = [
+  {
+    Icon: LockIcon,
+    title: "Fotos privadas por defecto",
+    text: "Tus fotos de progreso son sólo tuyas. Tu coach ve únicamente las que eliges enviarle, en el orden que tú decides.",
+  },
+  {
+    Icon: DocumentIcon,
+    title: "Documentos bajo tu control",
+    text: "Guarda exámenes, informes o recetas. Sólo tú los ves hasta que decidas compartirlos, y puedes dejar de compartirlos cuando quieras.",
+  },
+  {
+    Icon: ConsentIcon,
+    title: "Consentimiento explícito",
+    text: "Si una evaluación pregunta por salud, lesiones, medicación o alimentación, debes aceptarlo antes de responder. Tu coach ve que lo confirmaste.",
+  },
+  {
+    Icon: PersonIcon,
+    title: "Sólo tu coach vinculado",
+    text: "Tus respuestas y tus registros son visibles sólo para el coach con el que confirmaste el vínculo, para ajustar tu plan.",
+  },
 ];
 
-const coachBenefits = [
-  "Cada deportista con su propio historial.",
-  "Adherencia y sesiones visibles en un solo lugar.",
-  "Más contexto para conversar y ajustar el plan.",
+const coachFeatures = [
+  { title: "Cobros y renovaciones", text: "Monto y frecuencia por alumno, pagos confirmados y las renovaciones de los próximos 30 días." },
+  { title: "Alumnos que requieren atención", text: "Activos, en alerta, pendientes y bajas, para saber a quién contactar primero." },
+  { title: "Ficha completa del alumno", text: "Ciclos, último registro de cada ejercicio, respuestas, documentos y fotos de check." },
+  { title: "Evaluaciones a medida", text: "Plantillas reutilizables, fecha límite, recordatorios y aviso por correo cuando responden." },
+  { title: "Reportes de progreso", text: "Fotos y documentos que tus alumnos te envían, agrupados y marcados como revisados." },
 ];
 
-export default function WebsitePreviewPage() {
+const faqs = [
+  {
+    question: "¿Necesito un coach para usar Organizatech?",
+    answer:
+      "No. Puedes crear tu ciclo, armar tu rutina y registrar tus entrenamientos por tu cuenta. Si después entrenas con un coach, te vinculas con su código.",
+  },
+  {
+    question: "¿Hay que descargar una app?",
+    answer:
+      "No. Por ahora Organizatech funciona como página web: entras desde el navegador de tu celular, tablet o computador. Planeamos lanzar nuestra aplicación en un futuro no muy lejano.",
+  },
+  {
+    question: "¿Quién puede ver mis fotos y documentos?",
+    answer:
+      "Sólo tú. Tu coach vinculado ve únicamente lo que decides enviarle, y puedes dejar de compartir un documento cuando quieras.",
+  },
+  {
+    question: "¿Puedo guardar mi historial?",
+    answer:
+      "Sí. Cada ciclo terminado queda en tu historial con su volumen y ejercicios, y puedes descargarlo en PDF.",
+  },
+  {
+    question: "Soy coach, ¿cómo sumo a mis alumnos?",
+    answer:
+      "Registras el correo del alumno con el monto y la frecuencia de cobro. Le llega un código que vence en 7 días; cuando lo ingresa y confirma, el vínculo queda activo.",
+  },
+];
+
+export default function HomePage() {
   return (
-    <main className={styles.site}>
+    <main className={`${styles.site} ${landingMono.variable}`}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <MobileMenu />
@@ -65,9 +128,7 @@ export default function WebsitePreviewPage() {
           </Link>
 
           <nav className={styles.navigation} aria-label="Navegación principal">
-            <a href="#producto">Producto</a>
-            <a href="#como-funciona">Cómo funciona</a>
-            <a href="#coaches">Coaches</a>
+            {navigationItems.map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}
           </nav>
 
           <Link className={styles.headerCta} href="/login">
@@ -76,74 +137,46 @@ export default function WebsitePreviewPage() {
         </div>
       </header>
 
-      <section className={styles.hero}>
+      <section className={`${styles.wrap} ${styles.hero}`}>
         <div className={styles.heroCopy}>
           <p className={styles.kicker}><span aria-hidden="true" /> Seguimiento de entrenamiento</p>
           <h1>
             Entrena con un plan.<br />
             <em>Avanza con evidencia.</em>
           </h1>
-          <p className={styles.heroLead}>
+          <p className={styles.lead}>
             Organizatech reúne tu rutina, tus sesiones y tu progreso para que dejes de entrenar a ciegas.
           </p>
-          <Link className={styles.heroCta} href="/login?mode=registro&tipo=usuario">
+          <p className={`${styles.lead} ${styles.leadSmall}`}>
+            ¿Tienes coach? Invítalo a Organizatech: podrá monitorearte a ti y a todos sus alumnos de una forma más
+            rápida y eficiente.
+          </p>
+          <Link className={styles.cta} href="/login?mode=registro&tipo=usuario">
             Crear mi cuenta <span aria-hidden="true">→</span>
           </Link>
-          <p className={styles.heroNote}>Tu cuenta. Tus datos. Tu progreso.</p>
+          <p className={styles.note}>Tu cuenta. Tus datos. Tu progreso.</p>
+          <p className={styles.beta}><b aria-hidden="true">●</b> Por ahora somos página web · Pronto lanzaremos nuestra app</p>
         </div>
-
-        <div className={styles.productStage} id="producto" aria-label="Vista conceptual de Organizatech">
-          <div className={styles.stageHeader}>
-            <div className={styles.stageBrand}>
-              <Image src="/icon.svg" width={30} height={30} alt="" />
-              <div><span>ORGANIZATECH</span><strong>Ciclo 02 · Semana 04</strong></div>
-            </div>
-            <span className={styles.liveStatus}><i aria-hidden="true" /> EN CURSO</span>
+        <div className={styles.heroStage}>
+          <div className={`${styles.float} ${styles.floatLeft}`} aria-hidden="true">
+            <span>PESO</span><b>42,5 kg</b><span className={styles.up}>+2,5 kg sobre el último registro</span>
           </div>
-
-          <div className={styles.stageGrid}>
-            <div className={styles.todayPanel}>
-              <div className={styles.panelHeading}>
-                <div><span>HOY / VIERNES</span><h2>Torso · Fuerza</h2></div>
-                <span className={styles.sessionCount}>04 ejercicios</span>
-              </div>
-              <div className={styles.exerciseList}>
-                <div><span>01</span><p>Press banca</p><strong>4 × 8</strong></div>
-                <div><span>02</span><p>Remo con barra</p><strong>4 × 10</strong></div>
-                <div><span>03</span><p>Press militar</p><strong>3 × 10</strong></div>
-                <div><span>04</span><p>Jalón al pecho</p><strong>3 × 12</strong></div>
-              </div>
-              <div className={styles.startSession}>Iniciar entrenamiento <span aria-hidden="true">→</span></div>
-            </div>
-
-            <div className={styles.progressPanel}>
-              <span className={styles.panelLabel}>PROGRESO SEMANAL</span>
-              <div className={styles.progressValue}><strong>75</strong><span>%</span></div>
-              <div className={styles.progressLine} aria-hidden="true"><span /></div>
-              <p>3 de 4 sesiones completadas.</p>
-              <div className={styles.weekDays} aria-label="Estado de la semana">
-                <span className={styles.done}>L<i>✓</i></span>
-                <span className={styles.done}>M<i>✓</i></span>
-                <span>X<i>—</i></span>
-                <span className={styles.done}>J<i>✓</i></span>
-                <span className={styles.current}>V<i>HOY</i></span>
-              </div>
-              <div className={styles.progressReading}>
-                <span>LECTURA DE LA SEMANA</span>
-                <p>Vas a tiempo. Completa la sesión de hoy y cierra la semana según lo planificado.</p>
-              </div>
-            </div>
+          <div className={`${styles.float} ${styles.floatRight}`} aria-hidden="true">
+            <span>REPETICIONES</span><b>18 de 16</b><span className={styles.up}>Superaste el objetivo</span>
+          </div>
+          <div className={styles.heroPhone}>
+            <RegisterScreen label="Pantalla de ejemplo de Organizatech: registro de una serie de press plano con 42,5 kg, 18 de 16 repeticiones" />
           </div>
         </div>
       </section>
 
-      <section className={styles.contextBar} aria-label="Resumen de propuesta de valor">
+      <section className={`${styles.wrap} ${styles.contextBar}`} aria-label="Resumen de propuesta de valor">
         <div><span>01</span><p>Un plan claro</p></div>
         <div><span>02</span><p>Registros útiles</p></div>
         <div><span>03</span><p>Progreso en contexto</p></div>
       </section>
 
-      <section className={styles.workflowSection} id="como-funciona">
+      <section className={`${styles.wrap} ${styles.section}`} id="como-funciona">
         <div className={styles.sectionIntro}>
           <p className={styles.kicker}><span aria-hidden="true" /> Así funciona</p>
           <h2>Empieza con la rutina que ya haces.</h2>
@@ -167,81 +200,121 @@ export default function WebsitePreviewPage() {
         </div>
       </section>
 
-      <section className={styles.connectedSection}>
-        <div className={styles.connectedInner}>
-          <p className={styles.darkKicker}>TODO CONECTADO / SIN PLANILLAS SUELTAS</p>
-          <h2>Tu entrenamiento deja de ser una colección de números.</h2>
-          <p className={styles.connectedLead}>
-            Cada dato aparece donde hace sentido: dentro de la sesión, la semana y el ciclo al que pertenece.
-          </p>
+      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight}`} id="producto">
+        <div className={`${styles.sectionIntro} ${styles.center}`}>
+          <p className={styles.kicker}><span aria-hidden="true" /> El producto por dentro</p>
+          <h2>Así se ve Organizatech.</h2>
+          <p>Pantallas del producto real. Los nombres y las cifras son de ejemplo.</p>
+        </div>
+        <ProductShowcase />
+        <p className={styles.disclaimer}>Pantallas recreadas a partir del producto en funcionamiento · Datos de ejemplo</p>
+      </section>
 
-          <div className={styles.connectedList}>
-            {connectedData.map((item, index) => (
-              <div key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></div>
+      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight}`} id="vincular">
+        <div className={styles.sectionIntro}>
+          <p className={styles.kicker}><span aria-hidden="true" /> Coach y alumno, conectados</p>
+          <h2>Vincularse toma un minuto.</h2>
+          <p>El coach invita, el alumno confirma y desde ahí los dos trabajan sobre la misma información.</p>
+        </div>
+        <div className={styles.steps}>
+          <article className={styles.step}>
+            <span className={styles.stepNumber}>01 · COACH</span>
+            <h3>Registra la solicitud</h3>
+            <p>Ingresa el correo del alumno, el monto de la asesoría y la frecuencia de cobro.</p>
+          </article>
+          <article className={styles.step}>
+            <span className={styles.stepNumber}>02 · ORGANIZATECH</span>
+            <h3>Se genera un código</h3>
+            <p>Llega por correo y el coach también puede enviarlo por WhatsApp. Vence a los 7 días.</p>
+            <div className={styles.code} role="note" aria-label="Ejemplo de código de vinculación">
+              <span>CÓDIGO DE VINCULACIÓN</span><b>K7Q-29X</b><small>Vence en 7 días</small>
+            </div>
+          </article>
+          <article className={styles.step}>
+            <span className={styles.stepNumber}>03 · ALUMNO</span>
+            <h3>Ingresa el código</h3>
+            <p>Desde su perfil escribe el código, ve el nombre de su coach y confirma.</p>
+          </article>
+          <article className={styles.step}>
+            <span className={styles.stepNumber}>04 · LISTO</span>
+            <h3>Vínculo activo</h3>
+            <p>Ambos reciben la confirmación. El vínculo se activa sólo cuando el alumno acepta.</p>
+            <div className={styles.mail} role="note" aria-label="Ejemplo de correo de confirmación">
+              <span>VINCULACIÓN</span><b>Vinculación confirmada</b>Ya entrenas con tu coach en Organizatech.
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section className={`${styles.section} ${styles.privacy}`} id="privacidad">
+        <div className={styles.wrap}>
+          <div className={styles.sectionIntro}>
+            <p className={styles.kicker}><span aria-hidden="true" /> Privacidad</p>
+            <h2>Tus datos son tuyos. Tú decides qué compartir.</h2>
+            <p>Organizatech está pensado para que tu información de salud y tus fotos no salgan de tu cuenta sin tu permiso.</p>
+          </div>
+          <div className={styles.privacyGrid}>
+            {privacyCards.map(({ Icon, title, text }) => (
+              <article className={styles.privacyCard} key={title}>
+                <span className={styles.privacyIcon}><Icon /></span>
+                <div><h3>{title}</h3><p>{text}</p></div>
+              </article>
             ))}
           </div>
-
-          <div className={styles.contextStatement}>
-            <span>ANTES</span>
-            <p>“Creo que estoy avanzando.”</p>
-            <i aria-hidden="true">→</i>
-            <span>AHORA</span>
-            <p>“Sé qué cambió y por qué.”</p>
-          </div>
         </div>
       </section>
 
-      <section className={styles.coachSection} id="coaches">
+      <section className={`${styles.wrap} ${styles.section} ${styles.coach}`} id="coaches">
         <div className={styles.coachCopy}>
-          <p className={styles.kicker}><span aria-hidden="true" /> Para coaches · En preparación</p>
+          <p className={styles.kicker}><span aria-hidden="true" /> Para coaches</p>
           <h2>El seguimiento también debería sentirse simple.</h2>
           <p>
-            Estamos diseñando una vista para coaches que ordena lo importante sin convertir el trabajo diario en
-            otra planilla más.
+            Tus alumnos, sus entrenamientos, sus evaluaciones y tus cobros en un solo lugar, sin convertir el trabajo
+            diario en otra planilla más.
           </p>
-          <ul>
-            {coachBenefits.map((benefit) => <li key={benefit}><span aria-hidden="true">✓</span>{benefit}</li>)}
-          </ul>
-          <Link className={styles.coachCta} href="/login?mode=registro&tipo=coach">Quiero ser coach <span aria-hidden="true">→</span></Link>
+          <Link className={styles.ctaSecondary} href="/login?mode=registro&tipo=coach">
+            Quiero ser coach <span aria-hidden="true">→</span>
+          </Link>
         </div>
-
-        <div className={styles.coachPreview} id="coach-preview" aria-label="Vista conceptual para coaches">
-          <div className={styles.coachPreviewHeader}>
-            <div><span>VISTA COACH</span><strong>Deportistas</strong></div>
-            <span>12 activos</span>
-          </div>
-          <div className={styles.coachStats}>
-            <div><span>ADHERENCIA</span><strong>86%</strong></div>
-            <div><span>SESIONES / SEMANA</span><strong>38</strong></div>
-          </div>
-          <div className={styles.athletes}>
-            <div><span>AM</span><p>Alex M.<small>Semana completada</small></p><strong>4 / 4</strong></div>
-            <div><span>JV</span><p>Josefina V.<small>Entrena hoy</small></p><strong>2 / 3</strong></div>
-            <div><span>DR</span><p>Diego R.<small>Revisar progreso</small></p><strong>3 / 4</strong></div>
-          </div>
-          <p className={styles.conceptNote}>Vista conceptual · No representa una cuenta real.</p>
+        <div className={styles.featureGrid}>
+          {coachFeatures.map((feature) => (
+            <article className={styles.feature} key={feature.title}>
+              <h3>{feature.title}</h3>
+              <p>{feature.text}</p>
+            </article>
+          ))}
+          <article className={`${styles.feature} ${styles.featureSoon}`}>
+            <span className={styles.tag}>PRONTO</span>
+            <h3>Chat con tus alumnos</h3>
+            <p>Conversa con cada alumno sin salir de Organizatech.</p>
+          </article>
         </div>
       </section>
 
-      <section className={styles.finalCta}>
+      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight}`} id="preguntas">
+        <div className={`${styles.sectionIntro} ${styles.center}`}>
+          <p className={styles.kicker}><span aria-hidden="true" /> Preguntas frecuentes</p>
+          <h2>Lo que más nos preguntan.</h2>
+        </div>
+        <div className={styles.faq}>
+          {faqs.map((faq) => (
+            <details key={faq.question}>
+              <summary>{faq.question} <i aria-hidden="true">+</i></summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className={`${styles.wrap} ${styles.finalCta}`}>
         <p>EMPIEZA POR TU PRÓXIMA SESIÓN</p>
         <h2>Menos notas sueltas.<br />Más claridad para avanzar.</h2>
-        <Link href="/login?mode=registro&tipo=usuario">Crear mi cuenta <span aria-hidden="true">→</span></Link>
+        <Link className={styles.cta} href="/login?mode=registro&tipo=usuario">Crear mi cuenta <span aria-hidden="true">→</span></Link>
         <small>Configura tu rutina y comienza a registrar.</small>
       </section>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerBrand}>
-          <Image src="/icon.svg" width={34} height={34} alt="" />
-          <div><strong>organizatech</strong><span>Tu entrenamiento, con contexto.</span></div>
-        </div>
-        <div className={styles.footerLinks}>
-          <a href="#producto">Producto</a>
-          <a href="#como-funciona">Cómo funciona</a>
-          <a href="#coaches">Coaches</a>
-        </div>
-        <p>© {new Date().getFullYear()} Organizatech</p>
-      </footer>
+      <SiteFooter />
+      <CookieNotice />
     </main>
   );
 }
