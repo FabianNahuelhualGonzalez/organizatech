@@ -24,6 +24,7 @@ import { formatDecimalEs } from "@/lib/progress/weight-format";
 import type { ExerciseTemplate } from "@/lib/progress/types";
 import type { ExerciseLastObservationPresentation } from "@/lib/training/exercise-last-observation-presentation";
 import type { ExerciseLastPerformancePresentation } from "@/lib/training/exercise-last-performance-presentation";
+import type { LatestExercisePerformance } from "@/lib/training/exercise-last-performance-repository";
 import type { ExerciseDraft } from "@/lib/training/training-exercise-draft";
 
 const FOCUSABLE_SELECTOR = [
@@ -49,6 +50,7 @@ export interface ExerciseRegistrationSheetProps {
   registrationCommit: ActiveWorkoutRegistrationCommit | null;
   isBusy: boolean;
   performancePresentation: ExerciseLastPerformancePresentation;
+  latestExercisePerformance: LatestExercisePerformance | null;
   performanceStatus: ActiveWorkoutHistoryPublicationStatus;
   observationPresentation: ExerciseLastObservationPresentation;
   observationValue: string;
@@ -72,6 +74,7 @@ export function ExerciseRegistrationSheet({
   registrationCommit,
   isBusy,
   performancePresentation,
+  latestExercisePerformance,
   performanceStatus,
   observationPresentation,
   observationValue,
@@ -89,7 +92,7 @@ export function ExerciseRegistrationSheet({
   const weightInputRef = useRef<HTMLInputElement>(null);
   const titleId = `exercise-sheet-title-${exercise.id}`;
   const descriptionId = `exercise-sheet-description-${exercise.id}`;
-  const goals = buildActiveWorkoutSheetGoals(exercise, draft);
+  const goals = buildActiveWorkoutSheetGoals(exercise, draft, performanceStatus === "ready" ? latestExercisePerformance : null);
   const columns = getActiveWorkoutSeriesColumns(exercise.targetSets);
   const hasTwoRows = exercise.targetSets > columns;
   const seriesGridStyle: SeriesGridStyle = {
