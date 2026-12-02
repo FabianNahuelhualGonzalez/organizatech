@@ -432,6 +432,7 @@ export function ActiveWorkoutSheetBoundary({
           registrationCommit={registrationCommit}
           isBusy={isBusy}
           performancePresentation={performancePresentation}
+          latestExercisePerformance={latestExercisePerformance}
           performanceStatus={performanceStatus}
           observationPresentation={observationPresentation}
           retryExerciseHistory={retryExerciseHistory}

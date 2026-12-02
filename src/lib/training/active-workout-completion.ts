@@ -4,6 +4,7 @@ import type {
   ExerciseMetrics,
   ExerciseTemplate,
   TrainingDayCode,
+  TrainingSession,
 } from "@/lib/progress/types";
 import {
   getCycleCalendarPlannedDate,
@@ -262,6 +263,8 @@ export function buildCycleScopedWorkoutCompletionEntries(input: {
   entryIds: readonly string[];
   dayLabel: string;
   readinessNote: string;
+  previousSessions?: readonly TrainingSession[];
+  trainedDate?: string;
 }): CycleScopedCompletionEntriesResult {
   const entries: CycleScopedTrainingSessionEntryInput[] = [];
 
@@ -284,7 +287,13 @@ export function buildCycleScopedWorkoutCompletionEntries(input: {
       exerciseId: cycleExercise.sourceLegacyExerciseId ?? null,
       exerciseLineageId: cycleExercise.exerciseLineageId,
       weight: readCompletionWeight(draft.weight),
-      previousWeight: exercise.baseWeight,
+      previousWeight: findPreviousCompletedWeight({
+        sessions: input.previousSessions ?? [],
+        cycleId: input.cycleId,
+        exerciseLineageId: cycleExercise.exerciseLineageId,
+        trainingCycleExerciseId: cycleExercise.id,
+        trainedDate: input.trainedDate,
+      }) ?? exercise.baseWeight,
       reps: readCompletionReps(draft, exercise.targetSets),
       rir: draft.rir,
       notes: `Entrenamiento ${input.dayLabel}: ${exercise.routine}. ${input.readinessNote}`,
@@ -293,6 +302,35 @@ export function buildCycleScopedWorkoutCompletionEntries(input: {
   }
 
   return { kind: "ready", entries };
+}
+
+function findPreviousCompletedWeight(input: {
+  sessions: readonly TrainingSession[];
+  cycleId: string;
+  exerciseLineageId?: string | null;
+  trainingCycleExerciseId: string;
+  trainedDate?: string;
+}): number | null {
+  const lineageId = input.exerciseLineageId?.trim() || null;
+  const latestMatchingSession = input.sessions
+    .filter((session) => session.status === "completed" && !session.deletedAt
+      && (lineageId || session.cycleId === input.cycleId)
+      && (!input.trainedDate || session.trainedDate.slice(0, 10) <= input.trainedDate.slice(0, 10)))
+    .sort((left, right) => {
+      const leftTime = Date.parse(left.completedAt ?? left.trainedAt);
+      const rightTime = Date.parse(right.completedAt ?? right.trainedAt);
+      return (Number.isFinite(rightTime) ? rightTime : 0) - (Number.isFinite(leftTime) ? leftTime : 0);
+    })
+    .find((session) => session.entries.some((entry) =>
+      lineageId ? entry.exerciseLineageId === lineageId : entry.trainingCycleExerciseId === input.trainingCycleExerciseId));
+  if (!latestMatchingSession) return null;
+  const weights = latestMatchingSession.entries
+    .filter((entry) => lineageId
+      ? entry.exerciseLineageId === lineageId
+      : entry.trainingCycleExerciseId === input.trainingCycleExerciseId)
+    .map((entry) => entry.weight)
+    .filter((weight) => Number.isFinite(weight) && weight >= 0);
+  return weights.length ? Math.max(...weights) : null;
 }
 
 export function captureActiveWorkoutCompletionContext(input: {

@@ -4421,6 +4421,8 @@ export function OrganizatechApp({
           entryIds: validExercises.map(() => createId()),
           dayLabel: visibleDay,
           readinessNote,
+          previousSessions: calendarNormalizedTrainingSessions,
+          trainedDate: preparation.trainedDate,
         });
         if (entriesResult.kind === "blocked") {
           routineBuilder.publishNotice(entriesResult.message);
