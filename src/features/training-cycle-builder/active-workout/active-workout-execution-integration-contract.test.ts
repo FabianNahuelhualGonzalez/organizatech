@@ -40,7 +40,7 @@ test("la resolución avanzada usa IDs legacy y conserva siempre la captura visua
   assert.match(resolver, /exerciseLineageId !== plan\.exerciseLineageId/);
   assert.doesNotMatch(resolver, /\.name\b/);
   assert.match(sheet, /<div className=\{styles\.workoutCapture\}/);
-  assert.match(sheet, />KG utilizado</);
+  assert.match(sheet, />KG</);
   assert.match(sheet, />Repeticiones por serie</);
   assert.doesNotMatch(sheet, /advancedExecution|renderRegistrationFields/);
 });
