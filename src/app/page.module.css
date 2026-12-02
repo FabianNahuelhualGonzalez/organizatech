@@ -218,6 +218,11 @@
   transition: transform 180ms ease;
 }
 
+/* Ícono SVG: iOS muestra el carácter ↗ como emoji. */
+.ctaIcon {
+  display: inline-flex;
+}
+
 .headerCta:hover span,
 .headerCta:focus-visible span,
 .cta:hover span,
