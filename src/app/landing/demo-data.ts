@@ -140,6 +140,16 @@ export const DEMO_REPORTS: readonly {
   { initials: "VR", name: "Valentina Ríos", title: "Fotos de progreso · 2 fotos", date: "hace 5 días", status: "rev", photos: 2 },
 ];
 
+// Ganancias del coach de ejemplo (CLP). Diciembre está en curso.
+export const DEMO_EARNINGS: readonly { month: string; amount: number; current?: boolean }[] = [
+  { month: "Jul", amount: 90000 },
+  { month: "Ago", amount: 135000 },
+  { month: "Sep", amount: 180000 },
+  { month: "Oct", amount: 180000 },
+  { month: "Nov", amount: 225000 },
+  { month: "Dic", amount: 135000, current: true },
+];
+
 export function formatKg(value: number) {
   return (Math.round(value * 2) / 2).toLocaleString("es-CL");
 }

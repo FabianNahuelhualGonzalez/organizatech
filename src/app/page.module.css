@@ -16,7 +16,7 @@
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
-.site :is(h1, h2, h3, p) {
+.site :is(h1, h2, h3, h4, p) {
   margin: 0;
 }
 
@@ -403,68 +403,101 @@
 }
 
 .floatLeft {
-  top: 18%;
-  left: 0;
+  top: 4%;
+  left: -12px;
+  max-width: 190px;
 }
 
 .floatRight {
-  right: 0;
-  bottom: 16%;
+  right: -12px;
+  bottom: 4%;
+  max-width: 190px;
 }
 
-/* Barra de contexto */
-.contextBar {
+/* Así funciona: acordeón con un único paso abierto */
+.accordion {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--line);
+}
+
+.accordionItem {
   border-bottom: 1px solid var(--line);
 }
 
-.contextBar > div {
-  display: flex;
+.accordionItem h3 {
+  margin: 0;
+}
+
+.accordionItem button {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 40px;
   align-items: center;
-  gap: 14px;
-  border-left: 1px solid var(--line);
-  padding: 26px 24px;
+  gap: 16px;
+  width: 100%;
+  min-height: 76px;
+  border: 0;
+  padding: 18px 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.contextBar > div:first-child {
-  border-left: 0;
-}
-
-.contextBar span {
+.accordionNumber {
   color: var(--blue);
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 24px;
 }
 
-.contextBar p {
-  font-size: 18px;
+.accordionTitle {
+  font-size: clamp(20px, 2.4vw, 26px);
   font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
-/* Así funciona */
-.workflowList {
+.accordionItem button i {
   display: grid;
-  border-top: 1px solid var(--line);
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  transition: transform 200ms ease, color 150ms ease, border-color 150ms ease;
 }
 
-.workflowItem {
+.accordionItem[data-open="true"] button i {
+  border-color: rgba(143, 178, 255, 0.5);
+  color: #8fb2ff;
+  transform: rotate(180deg);
+}
+
+.accordionItem button:hover .accordionTitle {
+  color: #c9d6ff;
+}
+
+.accordionPanel {
   display: grid;
-  grid-template-columns: 90px minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 32px;
   align-items: start;
-  border-bottom: 1px solid var(--line);
-  padding: 34px 0;
+  padding: 0 0 30px 80px;
+  animation: accordionIn 220ms ease;
 }
 
-.workflowNumber {
-  color: var(--blue);
-  font-family: var(--mono);
-  font-size: 30px;
+.accordionPanel[hidden] {
+  display: none;
 }
 
-.workflowCopy span {
+@keyframes accordionIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.accordionCopy span {
   color: var(--muted);
   font-family: var(--mono);
   font-size: 12px;
@@ -472,19 +505,19 @@
   text-transform: uppercase;
 }
 
-.workflowCopy h3 {
+.accordionCopy h4 {
   margin: 8px 0 10px;
-  font-size: 28px;
-  letter-spacing: -0.03em;
+  font-size: 22px;
+  letter-spacing: -0.02em;
 }
 
-.workflowCopy p {
+.accordionCopy p {
   color: var(--muted);
   font-size: 16px;
   line-height: 1.55;
 }
 
-.workflowItem ul {
+.accordionPanel ul {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -494,7 +527,7 @@
   list-style: none;
 }
 
-.workflowItem li {
+.accordionPanel li {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 10px 12px;
@@ -508,37 +541,28 @@
   margin-bottom: 34px;
 }
 
-.hint {
+.swipeHint {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: -14px !important;
+  margin-top: 4px !important;
   border: 1px solid rgba(143, 178, 255, 0.35);
   border-radius: 999px;
   padding: 7px 14px;
-  color: #8fb2ff;
+  color: #8fb2ff !important;
   background: rgba(60, 122, 255, 0.08);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px !important;
 }
 
-.hint i {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--blue);
-  animation: pulse 1.6s infinite;
+.swipeHint span {
+  display: inline-block;
+  animation: nudge 1.4s ease-in-out infinite;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(60, 122, 255, 0.6);
-  }
-
+@keyframes nudge {
   50% {
-    box-shadow: 0 0 0 6px rgba(60, 122, 255, 0);
+    transform: translateX(4px);
   }
 }
 
@@ -569,83 +593,241 @@
   background: var(--blue);
 }
 
-.shots {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px 28px;
+.showcaseAnchor {
+  scroll-margin-top: 96px;
 }
 
-.shot {
+/* Carrusel tipo álbum */
+.coverflow {
+  --cf-gap: 310px;
   display: grid;
   justify-items: center;
   gap: 18px;
-  min-width: 0;
-  margin: 0;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 590px;
+  overflow: hidden;
+  touch-action: pan-y;
+  outline-offset: 6px;
+  border-radius: 24px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.slide {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform-origin: center top;
+  transition: transform 420ms cubic-bezier(0.22, 0.7, 0.2, 1), opacity 320ms ease;
+}
+
+.slideCover {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 40px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cfCaption {
+  min-height: 84px;
+  max-width: 420px;
   text-align: center;
 }
 
-.shot h3 {
-  font-size: 20px;
+.cfCaption h3 {
+  font-size: 22px;
   letter-spacing: -0.02em;
 }
 
-.shot figcaption p {
-  max-width: 300px;
+.cfCaption p {
   margin-top: 6px;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.5;
 }
 
-.swipe {
+.cfControls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cfControls > button,
+.linkFlowNav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(16, 27, 39, 0.6);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.cfControls > button:disabled,
+.linkFlowNav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cfDots {
+  display: flex;
+  gap: 2px;
+}
+
+.cfDots button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 32px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cfDots button::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  content: "";
+  transition: width 200ms ease, background 200ms ease;
+}
+
+.cfDots button[aria-current="true"]::before {
+  width: 20px;
+  background: var(--blue);
+}
+
+/* Pestaña coach: vinculación y seguimiento */
+.coachExtras {
+  display: grid;
+  gap: 88px;
+  margin-top: 72px;
+}
+
+.linkFlow {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.linkFlowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.linkFlowHead h3 {
+  margin-top: 12px;
+  font-size: clamp(28px, 3.6vw, 42px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.linkFlowNav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.linkFlowNav span {
+  margin-right: 4px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.flowTrack {
+  display: flex;
+  gap: 44px;
+  margin: 0;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.flowTrack::-webkit-scrollbar {
   display: none;
-  margin-top: 4px !important;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  text-align: center;
 }
 
-.disclaimer {
-  margin-top: 40px !important;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  text-align: center;
-}
-
-/* Vinculación */
-.steps {
+.flowCard {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.step {
-  display: grid;
+  flex: 0 0 min(340px, 82%);
   align-content: start;
   gap: 12px;
   border: 1px solid var(--line);
   border-radius: 22px;
   padding: 24px;
   background: var(--paper-raised);
+  scroll-snap-align: start;
+  transition: border-color 200ms ease;
+}
+
+.flowCard[data-active="true"] {
+  border-color: rgba(143, 178, 255, 0.55);
+}
+
+.flowCard h4 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.flowCard > p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.flowArrow {
+  position: absolute;
+  top: 50%;
+  right: -34px;
+  color: var(--blue);
+  font-family: var(--mono);
+  font-size: 20px;
+  font-style: normal;
+  transform: translateY(-50%);
+}
+
+.flowDots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.flowDots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: width 200ms ease, background 200ms ease;
+}
+
+.flowDots i[data-active="true"] {
+  width: 20px;
+  background: var(--blue);
 }
 
 .stepNumber {
   color: var(--blue);
   font-family: var(--mono);
   font-size: 13px;
-}
-
-.step h3 {
-  font-size: 20px;
-  letter-spacing: -0.02em;
-}
-
-.step > p {
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.5;
 }
 
 .code {
@@ -760,7 +942,7 @@
   gap: 20px;
 }
 
-.coachCopy h2 {
+.coachCopy h3 {
   font-size: clamp(32px, 4.4vw, 52px);
   line-height: 1.02;
   letter-spacing: -0.045em;
@@ -820,7 +1002,7 @@
   letter-spacing: 0.08em;
 }
 
-.feature h3 {
+.feature h4 {
   font-size: 18px;
   letter-spacing: -0.02em;
 }
@@ -966,14 +1148,6 @@
     margin: 0 auto;
   }
 
-  .shots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .coach {
     grid-template-columns: 1fr;
   }
@@ -982,12 +1156,10 @@
     position: static;
   }
 
-  .workflowItem {
-    grid-template-columns: 60px 1fr;
-  }
-
-  .workflowItem ul {
-    grid-column: 2;
+  .accordionPanel {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding-left: 80px;
   }
 }
 
@@ -1041,27 +1213,26 @@
     display: none;
   }
 
-  .contextBar {
-    grid-template-columns: 1fr;
+  .accordionItem button {
+    grid-template-columns: 40px minmax(0, 1fr) 36px;
+    gap: 10px;
+    min-height: 68px;
   }
 
-  .contextBar > div {
-    border-top: 1px solid var(--line);
-    border-left: 0;
-    padding: 18px 4px;
+  .accordionItem button i {
+    width: 36px;
+    height: 36px;
   }
 
-  .contextBar > div:first-child {
-    border-top: 0;
+  .accordionNumber {
+    font-size: 18px;
   }
 
-  .workflowItem {
-    grid-template-columns: 1fr;
-    gap: 12px;
+  .accordionPanel {
+    padding-left: 0;
   }
 
-  .workflowItem ul {
-    grid-column: auto;
+  .accordionPanel ul {
     grid-template-columns: 1fr 1fr 1fr;
     font-size: 11px;
   }
@@ -1076,31 +1247,29 @@
     padding: 0 10px;
   }
 
-  .shots {
-    display: flex;
-    gap: 22px;
+  .coverflow {
+    --cf-gap: 200px;
+  }
+
+  .stage {
+    width: calc(100% + 32px);
     margin: 0 -16px;
-    overflow-x: auto;
-    padding: 4px 16px 20px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    border-radius: 0;
   }
 
-  .shots::-webkit-scrollbar {
-    display: none;
+  .coachExtras {
+    gap: 64px;
+    margin-top: 56px;
   }
 
-  .shot {
-    flex: none;
-    width: 280px;
-    scroll-snap-align: center;
+  .flowTrack {
+    gap: 36px;
   }
 
-  .swipe {
-    display: block;
+  .flowArrow {
+    right: -29px;
   }
 
-  .steps,
   .privacyGrid,
   .featureGrid {
     grid-template-columns: 1fr;
@@ -1127,20 +1296,18 @@
     font-size: 12px;
   }
 
-  .shots {
+  .coverflow {
+    --cf-gap: 180px;
+  }
+
+  .stage {
+    width: calc(100% + 24px);
+    height: 520px;
     margin: 0 -12px;
-    padding-right: 12px;
-    padding-left: 12px;
   }
 
-  .shot {
-    width: 248px;
-  }
-
-  .shot > [role="group"] {
-    margin-bottom: -66px;
-    transform: scale(0.886);
-    transform-origin: top center;
+  .slide > [role="group"] {
+    zoom: 0.88;
   }
 
   .tabs button {
@@ -1148,7 +1315,7 @@
     font-size: 13px;
   }
 
-  .workflowItem ul {
+  .accordionPanel ul {
     grid-template-columns: 1fr;
   }
 

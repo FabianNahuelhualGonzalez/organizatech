@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CookieNotice } from "./landing/cookie-notice";
 import { landingMono } from "./landing/fonts";
+import { HowItWorks } from "./landing/how-it-works";
 import { ConsentIcon, DocumentIcon, LockIcon, PersonIcon } from "./landing/icons";
 import { ProductShowcase } from "./landing/product-showcase";
 import { RegisterScreen } from "./landing/screens";
@@ -24,36 +25,9 @@ export const viewport: Viewport = {
 const navigationItems = [
   { href: "#producto", label: "Producto" },
   { href: "#como-funciona", label: "Cómo funciona" },
-  { href: "#coaches", label: "Coaches" },
+  { href: "#coach", label: "Coach" },
   { href: "#privacidad", label: "Privacidad" },
   { href: "#preguntas", label: "Preguntas" },
-];
-
-const workflow = [
-  {
-    number: "01",
-    label: "Antes de entrenar",
-    title: "Tu semana ya está ordenada.",
-    description:
-      "Define el ciclo, elige tus días y deja cada rutina preparada antes de llegar al gimnasio.",
-    details: ["Ciclo activo", "Días de entrenamiento", "Rutina por sesión"],
-  },
-  {
-    number: "02",
-    label: "Durante la sesión",
-    title: "Registra sin salir del entrenamiento.",
-    description:
-      "Anota series, repeticiones y cargas ejercicio por ejercicio. Lo justo para entrenar con foco.",
-    details: ["Series y repeticiones", "Carga utilizada", "Estado del día"],
-  },
-  {
-    number: "03",
-    label: "Al cerrar la semana",
-    title: "Mira lo que cambió de verdad.",
-    description:
-      "Compara tus resultados, revisa el ciclo completo y decide el próximo paso con información real.",
-    details: ["Comparación semanal", "Historial de ciclos", "Lectura de progreso"],
-  },
 ];
 
 const privacyCards = [
@@ -77,14 +51,6 @@ const privacyCards = [
     title: "Sólo tu coach vinculado",
     text: "Tus respuestas y tus registros son visibles sólo para el coach con el que confirmaste el vínculo, para ajustar tu plan.",
   },
-];
-
-const coachFeatures = [
-  { title: "Cobros y renovaciones", text: "Monto y frecuencia por alumno, pagos confirmados y las renovaciones de los próximos 30 días." },
-  { title: "Alumnos que requieren atención", text: "Activos, en alerta, pendientes y bajas, para saber a quién contactar primero." },
-  { title: "Ficha completa del alumno", text: "Ciclos, último registro de cada ejercicio, respuestas, documentos y fotos de check." },
-  { title: "Evaluaciones a medida", text: "Plantillas reutilizables, fecha límite, recordatorios y aviso por correo cuando responden." },
-  { title: "Reportes de progreso", text: "Fotos y documentos que tus alumnos te envían, agrupados y marcados como revisados." },
 ];
 
 const faqs = [
@@ -145,11 +111,10 @@ export default function HomePage() {
             <em>Avanza con evidencia.</em>
           </h1>
           <p className={styles.lead}>
-            Organizatech reúne tu rutina, tus sesiones y tu progreso para que dejes de entrenar a ciegas.
+            Tu rutina, tus sesiones y tu progreso en un solo lugar.
           </p>
           <p className={`${styles.lead} ${styles.leadSmall}`}>
-            ¿Tienes coach? Invítalo a Organizatech: podrá monitorearte a ti y a todos sus alumnos de una forma más
-            rápida y eficiente.
+            ¿Tienes coach? Invítalo y sigan tu progreso juntos.
           </p>
           <Link className={styles.cta} href="/login?mode=registro&tipo=usuario">
             Crear mi cuenta <span aria-hidden="true">→</span>
@@ -165,85 +130,25 @@ export default function HomePage() {
             <span>REPETICIONES</span><b>18 de 16</b><span className={styles.up}>Superaste el objetivo</span>
           </div>
           <div className={styles.heroPhone}>
-            <RegisterScreen label="Pantalla de ejemplo de Organizatech: registro de una serie de press plano con 42,5 kg, 18 de 16 repeticiones" />
+            <RegisterScreen label="Pantalla de ejemplo de Organizatech: registro de una serie de sentadilla libre con 42,5 kg, 18 de 16 repeticiones" />
           </div>
         </div>
-      </section>
-
-      <section className={`${styles.wrap} ${styles.contextBar}`} aria-label="Resumen de propuesta de valor">
-        <div><span>01</span><p>Un plan claro</p></div>
-        <div><span>02</span><p>Registros útiles</p></div>
-        <div><span>03</span><p>Progreso en contexto</p></div>
       </section>
 
       <section className={`${styles.wrap} ${styles.section}`} id="como-funciona">
         <div className={styles.sectionIntro}>
           <p className={styles.kicker}><span aria-hidden="true" /> Así funciona</p>
           <h2>Empieza con la rutina que ya haces.</h2>
-          <p>No tienes que cambiar tu forma de entrenar. Solo dejar de perder lo que ya estás haciendo.</p>
         </div>
-
-        <div className={styles.workflowList}>
-          {workflow.map((item) => (
-            <article className={styles.workflowItem} key={item.number}>
-              <div className={styles.workflowNumber}>{item.number}</div>
-              <div className={styles.workflowCopy}>
-                <span>{item.label}</span>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </div>
-              <ul>
-                {item.details.map((detail) => <li key={detail}>{detail}</li>)}
-              </ul>
-            </article>
-          ))}
-        </div>
+        <HowItWorks />
       </section>
 
       <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight}`} id="producto">
         <div className={`${styles.sectionIntro} ${styles.center}`}>
-          <p className={styles.kicker}><span aria-hidden="true" /> El producto por dentro</p>
-          <h2>Así se ve Organizatech.</h2>
-          <p>Pantallas del producto real. Los nombres y las cifras son de ejemplo.</p>
+          <h2>Interactúa con nuestra aplicación para que te familiarices</h2>
+          <p className={styles.swipeHint}>Interactúa y desliza para ver más <span aria-hidden="true">→</span></p>
         </div>
         <ProductShowcase />
-        <p className={styles.disclaimer}>Pantallas recreadas a partir del producto en funcionamiento · Datos de ejemplo</p>
-      </section>
-
-      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight}`} id="vincular">
-        <div className={styles.sectionIntro}>
-          <p className={styles.kicker}><span aria-hidden="true" /> Coach y alumno, conectados</p>
-          <h2>Vincularse toma un minuto.</h2>
-          <p>El coach invita, el alumno confirma y desde ahí los dos trabajan sobre la misma información.</p>
-        </div>
-        <div className={styles.steps}>
-          <article className={styles.step}>
-            <span className={styles.stepNumber}>01 · COACH</span>
-            <h3>Registra la solicitud</h3>
-            <p>Ingresa el correo del alumno, el monto de la asesoría y la frecuencia de cobro.</p>
-          </article>
-          <article className={styles.step}>
-            <span className={styles.stepNumber}>02 · ORGANIZATECH</span>
-            <h3>Se genera un código</h3>
-            <p>Llega por correo y el coach también puede enviarlo por WhatsApp. Vence a los 7 días.</p>
-            <div className={styles.code} role="note" aria-label="Ejemplo de código de vinculación">
-              <span>CÓDIGO DE VINCULACIÓN</span><b>K7Q-29X</b><small>Vence en 7 días</small>
-            </div>
-          </article>
-          <article className={styles.step}>
-            <span className={styles.stepNumber}>03 · ALUMNO</span>
-            <h3>Ingresa el código</h3>
-            <p>Desde su perfil escribe el código, ve el nombre de su coach y confirma.</p>
-          </article>
-          <article className={styles.step}>
-            <span className={styles.stepNumber}>04 · LISTO</span>
-            <h3>Vínculo activo</h3>
-            <p>Ambos reciben la confirmación. El vínculo se activa sólo cuando el alumno acepta.</p>
-            <div className={styles.mail} role="note" aria-label="Ejemplo de correo de confirmación">
-              <span>VINCULACIÓN</span><b>Vinculación confirmada</b>Ya entrenas con tu coach en Organizatech.
-            </div>
-          </article>
-        </div>
       </section>
 
       <section className={`${styles.section} ${styles.privacy}`} id="privacidad">
@@ -261,33 +166,6 @@ export default function HomePage() {
               </article>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className={`${styles.wrap} ${styles.section} ${styles.coach}`} id="coaches">
-        <div className={styles.coachCopy}>
-          <p className={styles.kicker}><span aria-hidden="true" /> Para coaches</p>
-          <h2>El seguimiento también debería sentirse simple.</h2>
-          <p>
-            Tus alumnos, sus entrenamientos, sus evaluaciones y tus cobros en un solo lugar, sin convertir el trabajo
-            diario en otra planilla más.
-          </p>
-          <Link className={styles.ctaSecondary} href="/login?mode=registro&tipo=coach">
-            Quiero ser coach <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-        <div className={styles.featureGrid}>
-          {coachFeatures.map((feature) => (
-            <article className={styles.feature} key={feature.title}>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
-            </article>
-          ))}
-          <article className={`${styles.feature} ${styles.featureSoon}`}>
-            <span className={styles.tag}>PRONTO</span>
-            <h3>Chat con tus alumnos</h3>
-            <p>Conversa con cada alumno sin salir de Organizatech.</p>
-          </article>
         </div>
       </section>
 
