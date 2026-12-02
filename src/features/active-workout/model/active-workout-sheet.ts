@@ -1,4 +1,5 @@
 import type { ExerciseTemplate } from "@/lib/progress/types";
+import type { ExerciseLastPerformancePresentationInput } from "@/lib/training/exercise-last-performance-presentation";
 import { formatDecimalEs, parseDecimalWeightInput, roundDecimal } from "@/lib/progress/weight-format";
 import {
   normalizeExerciseDraft,
@@ -6,6 +7,7 @@ import {
 } from "@/lib/training/training-exercise-draft";
 
 const minimumTargetSets = 1;
+type LatestExercisePerformance = NonNullable<ExerciseLastPerformancePresentationInput["latest"]>;
 const maximumSeriesColumns = 5;
 
 export interface ActiveWorkoutSeriesLayout {
@@ -253,6 +255,7 @@ export function createActiveWorkoutRegistrationCommit(
 export function buildActiveWorkoutGoalsPresentation(
   exercise: ExerciseTemplate,
   sourceDraft?: ExerciseDraft,
+  latest?: LatestExercisePerformance | null,
 ): ActiveWorkoutGoalsPresentation {
   assertValidTargetSets(exercise.targetSets);
 
@@ -273,8 +276,10 @@ export function buildActiveWorkoutGoalsPresentation(
   const parsedWeight = parseDecimalWeightInput(draft.weight);
   const hasRecordedWeight = parsedWeight !== null && parsedWeight > 0;
   const presentedWeight = parsedWeight ?? 0;
-  const weightComplete = hasRecordedWeight && parsedWeight >= exercise.baseWeight;
-  const weightDifference = roundDecimal(presentedWeight - exercise.baseWeight);
+  const lastWeight = getLastRecordedWeight(latest);
+  const referenceWeight = lastWeight ?? exercise.baseWeight;
+  const weightComplete = hasRecordedWeight && parsedWeight >= referenceWeight;
+  const weightDifference = roundDecimal(presentedWeight - referenceWeight);
 
   const setsComplete = filledSetCount >= exercise.targetSets;
   const missingSets = exercise.targetSets - filledSetCount;
@@ -291,11 +296,12 @@ export function buildActiveWorkoutGoalsPresentation(
     weight: {
       complete: weightComplete,
       tone: toneFor(weightComplete),
-      valueText: `${formatDecimalEs(presentedWeight)} de ${formatDecimalEs(exercise.baseWeight)} kg`,
+      valueText: `${formatDecimalEs(presentedWeight)} de ${formatDecimalEs(referenceWeight)} kg`,
       statusText: buildWeightStatus({
         hasWeight: hasRecordedWeight,
         complete: weightComplete,
         difference: weightDifference,
+        historical: lastWeight !== null,
       }),
     },
     sets: {
@@ -310,11 +316,18 @@ export function buildActiveWorkoutGoalsPresentation(
   };
 }
 
+export function getLastRecordedWeight(latest?: LatestExercisePerformance | null): number | null {
+  const weights = latest?.series.map((series) => series.weight)
+    .filter((weight): weight is number => weight !== null && Number.isFinite(weight) && weight > 0) ?? [];
+  return weights.length > 0 ? Math.max(...weights) : null;
+}
+
 export function buildActiveWorkoutSheetGoals(
   exercise: ExerciseTemplate,
   draft?: ExerciseDraft,
+  latest?: LatestExercisePerformance | null,
 ): ActiveWorkoutSheetGoals {
-  const presentation = buildActiveWorkoutGoalsPresentation(exercise, draft);
+  const presentation = buildActiveWorkoutGoalsPresentation(exercise, draft, latest);
 
   return {
     filledSets: presentation.sets.complete
@@ -423,13 +436,16 @@ function buildWeightStatus(input: {
   hasWeight: boolean;
   complete: boolean;
   difference: number;
+  historical?: boolean;
 }) {
   if (!input.hasWeight) return "Sin registrar";
   if (input.complete) {
     return input.difference > 0
-      ? `+${formatDecimalEs(input.difference)} kg sobre el objetivo`
-      : "Objetivo cumplido";
+      ? `+${formatDecimalEs(input.difference)} kg sobre ${input.historical ? "el último registro" : "el objetivo"}`
+      : input.historical ? "Igualaste el último registro" : "Objetivo cumplido";
   }
 
-  return `Faltan ${formatDecimalEs(Math.abs(input.difference))} kg`;
+  return input.historical
+    ? `${formatDecimalEs(Math.abs(input.difference))} kg bajo el último registro`
+    : `Faltan ${formatDecimalEs(Math.abs(input.difference))} kg`;
 }

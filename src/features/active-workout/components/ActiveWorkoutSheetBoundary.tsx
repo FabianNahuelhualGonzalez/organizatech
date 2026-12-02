@@ -11,6 +11,7 @@ import {
   createActiveWorkoutRegistrationCommit,
   createActiveWorkoutSheetScopeKey,
   createActiveWorkoutSheetState,
+  getLastRecordedWeight,
   isActiveWorkoutRegistrationComplete,
   openActiveWorkoutSheet,
   reconcileActiveWorkoutSheet,
@@ -21,7 +22,8 @@ import {
 import type { ActiveWorkoutHistoryPublicationStatus } from "@/features/active-workout/model/active-workout-history-prefetch-controller";
 import type { ActiveWorkoutCompletionStatus } from "@/features/active-workout/model/active-workout-boundary-contract";
 import type { AdvancedWorkoutExecutionIntegration } from "@/lib/training/advanced-workout-execution-contract";
-import type { ExerciseTemplate } from "@/lib/progress/types";
+import type { ExerciseTemplate, TrainingSession } from "@/lib/progress/types";
+import { getLastCompletedExerciseWeight } from "@/lib/training/active-workout-completion";
 import { flexibleRoutineLabel } from "@/lib/training/flexible-training-schedule";
 import {
   formatDecimalEs,
@@ -56,6 +58,7 @@ export interface ActiveWorkoutSheetBoundaryProps {
   flexibleSchedule?: boolean;
   routine: string;
   exercises: ExerciseTemplate[];
+  historicalSessions: readonly TrainingSession[];
   targetSummary: { totalWeight: number; volume: number; reps: number; exerciseCount: number };
   activeIndex: number;
   setActiveIndex: (index: number) => void;
@@ -90,6 +93,7 @@ export function ActiveWorkoutSheetBoundary({
   flexibleSchedule = false,
   routine,
   exercises,
+  historicalSessions,
   activeIndex,
   setActiveIndex,
   drafts,
@@ -296,7 +300,7 @@ export function ActiveWorkoutSheetBoundary({
         <article className={styles.guidedRoutinePanel}>
           <header className={styles.guidedRoutineHeader}>
             <div>
-              <h2 id="guided-routine-title">Rutina registrada {flexibleSchedule ? flexibleRoutineLabel(day) : day}</h2>
+              <h2 id="guided-routine-title">Entrenamiento de {flexibleSchedule ? flexibleRoutineLabel(day) : day}</h2>
               <p>{routine}</p>
             </div>
 
@@ -333,7 +337,7 @@ export function ActiveWorkoutSheetBoundary({
 
           <section className={styles.guidedPlan} aria-labelledby="guided-plan-title">
             <div className={styles.guidedPlanHeading}>
-              <h3 id="guided-plan-title">Pauta de entrenamiento registrada</h3>
+              <h3 id="guided-plan-title">Ejercicios de la rutina</h3>
               <p>Selecciona el ejercicio dentro de la tabla para obtener los detalles</p>
             </div>
 
@@ -346,12 +350,22 @@ export function ActiveWorkoutSheetBoundary({
                 <span>Ejercicios</span>
                 <span>Series</span>
                 <span>Reps</span>
-                <span>KG</span>
+                <span>Último kg</span>
               </div>
               <div className={styles.guidedExerciseRows}>
                 {exercises.map((exercise, index) => {
                   const isSelected = exercise.id === selectedExercise.id;
                   const isComplete = isRegistrationComplete(exercise);
+                  const historicalWeight = getLastCompletedExerciseWeight({
+                    sessions: historicalSessions,
+                    cycleId: exercise.cycleId,
+                    exerciseLineageId: exercise.exerciseLineageId,
+                    trainingCycleExerciseId: exercise.trainingCycleExerciseId,
+                    exerciseId: exercise.id,
+                  });
+                  const lastWeight = isSelected && performanceStatus === "ready"
+                    ? getLastRecordedWeight(latestExercisePerformance) ?? historicalWeight
+                    : historicalWeight;
 
                   return (
                     <button
@@ -364,7 +378,7 @@ export function ActiveWorkoutSheetBoundary({
                       role="option"
                       aria-selected={isSelected}
                       tabIndex={currentRovingExerciseId === exercise.id ? 0 : -1}
-                      aria-label={`${exercise.name}: ${exercise.targetSets} series, ${exercise.targetReps} repeticiones, ${formatKg(exercise.baseWeight)}${isComplete ? ", registrado" : ""}`}
+                      aria-label={`${exercise.name}: ${exercise.targetSets} series, ${exercise.targetReps} repeticiones, último peso ${lastWeight !== null ? formatKg(lastWeight) : "sin registro"}${isComplete ? ", registrado" : ""}`}
                       data-done={isComplete}
                       data-exercise-id={exercise.id}
                       title={exercise.name}
@@ -379,7 +393,7 @@ export function ActiveWorkoutSheetBoundary({
                       </span>
                       <span>{exercise.targetSets}</span>
                       <span>{exercise.targetReps}</span>
-                      <span>{formatDecimalEs(exercise.baseWeight)}</span>
+                      <span>{lastWeight !== null ? formatDecimalEs(lastWeight) : "—"}</span>
                     </button>
                   );
                 })}
@@ -432,6 +446,7 @@ export function ActiveWorkoutSheetBoundary({
           registrationCommit={registrationCommit}
           isBusy={isBusy}
           performancePresentation={performancePresentation}
+          latestExercisePerformance={latestExercisePerformance}
           performanceStatus={performanceStatus}
           observationPresentation={observationPresentation}
           retryExerciseHistory={retryExerciseHistory}

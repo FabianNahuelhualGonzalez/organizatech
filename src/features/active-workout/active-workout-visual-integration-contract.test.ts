@@ -610,7 +610,7 @@ const protectedFileHashes = {
   "src/lib/progress/calculations.ts": "fb71a58d8dbb9481666ffe180d2014d060b76626bb8ff68bbd68cb538adba90a",
   "src/lib/progress/types.ts": "aa4aa66f24f6eb65e9c5eef68d70f5e0e149fea1299623bae207ecc0a06f0cf2",
   "src/lib/progress/weight-format.ts": "e9843337c3359a50799010eb1526c6867bea9af3295fd7495cf67b96938636ea",
-  "src/lib/training/active-workout-completion.ts": "13c15523ee3caa4455b1aedaaa7b4b102579906daae34b3fb31b8d72ad8ee9c0",
+  "src/lib/training/active-workout-completion.ts": "4a8e121d73a5cafae516b23b9abd32664d923b381ff86baa2fd04b8d6f33e313",
   "src/lib/training/active-workout-draft.ts": "2fb96884332583f7b9cb8f24afd78516df4e03492109f3c4184eba9f61a5ca33",
   "src/lib/training/active-workout-history-load.ts": "b6f101adb982daea357369df0554cbd90f8039678fda3e6f823143417e96a478",
   "src/lib/training/exercise-current-result-presentation.ts": "03ff9c71b89d4c025536d47818338032389d4131a4fd70bdea20c267da356ad1",

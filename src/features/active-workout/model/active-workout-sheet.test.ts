@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   buildActiveWorkoutGoalsPresentation,
   buildActiveWorkoutSheetGoals,
+  getLastRecordedWeight,
   canSaveActiveWorkoutDrafts,
   closeActiveWorkoutSheet,
   createActiveWorkoutRegistrationCommit,
@@ -394,6 +395,26 @@ test("un peso intermedio o ilegal sigue pendiente y no habilita registro", () =>
     assert.equal(result.registration.canRegister, false, weight);
     assert.equal(result.registration.weightError, "invalid", weight);
   }
+});
+
+test("el peso registrado se compara con los 18 kg reales aunque el plan sugiera 20,2 kg", () => {
+  const exercise = { ...sheetExercise, baseWeight: 20.2 };
+  const latest = {
+    sessionId: "previous", exerciseLineageId: "lineage", trainedDate: "2026-12-01",
+    trainedAt: "2026-12-01T10:00:00Z", completedAt: null, createdAt: "2026-12-01T10:00:00Z",
+    series: [{ entryId: "entry", order: 1, weight: 18, previousWeight: 20.2,
+      reps: 10, rir: null, notes: null, createdAt: "2026-12-01T10:00:00Z" }],
+  };
+  const improvement = buildActiveWorkoutSheetGoals(exercise, sheetDraft({ weight: "20,2" }), latest);
+  assert.equal(getLastRecordedWeight(latest), 18);
+  assert.equal(getLastRecordedWeight({ ...latest, series: [{ ...latest.series[0], weight: 0 }] }), null);
+  assert.deepEqual(improvement.weight, {
+    value: "20,2 de 18 kg", status: "+2,2 kg sobre el último registro", complete: true,
+  });
+  const decline = buildActiveWorkoutSheetGoals(exercise, sheetDraft({ weight: "17" }), latest);
+  assert.deepEqual(decline.weight, {
+    value: "17 de 18 kg", status: "1 kg bajo el último registro", complete: false,
+  });
 });
 
 test("la validación coincide con el controller productivo en casos adversariales", () => {
