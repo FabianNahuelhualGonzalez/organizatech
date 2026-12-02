@@ -610,16 +610,25 @@
   font-weight: 700;
 }
 
-.tile {
+.groups {
   display: grid;
-  gap: 4px;
-  width: 100%;
-  text-align: left;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
 }
 
-.tile[aria-pressed="true"] {
-  border-color: var(--blue);
-  background: rgba(60, 122, 255, 0.12);
+.groupTile {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+}
+
+.groupTile .lbl {
+  font-size: 7px;
+  white-space: nowrap;
+}
+
+.groupTile b {
+  font-size: 16px;
 }
 
 .chips {

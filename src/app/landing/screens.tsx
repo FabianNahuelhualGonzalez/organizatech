@@ -10,6 +10,7 @@ import {
   DEMO_COMPARISON,
   DEMO_COMPARISON_DATES,
   DEMO_DAYS,
+  DEMO_EARNINGS,
   DEMO_FICHA,
   DEMO_HISTORY,
   DEMO_REPORTS,
@@ -170,15 +171,15 @@ export function RegisterScreen({ label = "Demostración: registro de una serie" 
   return (
     <PhoneFrame label={label} demoMessage={toast}>
       <div style={{ opacity: 0.35 }}>
-        <h4>Entrenamiento de Lunes</h4>
-        <div className={s.t3}>Empuje</div>
+        <h4>Entrenamiento de Viernes</h4>
+        <div className={s.t3}>Piernas</div>
       </div>
       <div className={s.dim} />
       <div className={s.sheet} style={{ gap: 7 }}>
         <div className={s.grab} />
         <div>
           <span className={s.lbl}>EJERCICIO 1 DE 5</span> <Chip tone="ok">✓ REGISTRADO</Chip>
-          <h4 style={{ marginTop: 3 }}>Press plano con barra</h4>
+          <h4 style={{ marginTop: 3 }}>Sentadilla libre</h4>
           <div className={s.t3}>Objetivo 2 × 8</div>
         </div>
         <div className={s.kgrow3}>
@@ -211,7 +212,7 @@ export function RegisterScreen({ label = "Demostración: registro de una serie" 
         <Seg items={[["prev", "Semana pasada"], ["com", "Comentario"]] as const} value={view} onChange={setView} />
         {view === "prev" ? (
           <div className={cx(s.card, s.inner)}>
-            <div className={s.lbl}>SEMANA PASADA · LUN 24 NOV</div>
+            <div className={s.lbl}>SEMANA PASADA · VIE 21 NOV</div>
             <table className={s.table} style={{ marginTop: 4 }}>
               <thead><tr><th>Serie</th><th>Kg</th><th>Reps</th></tr></thead>
               <tbody>
@@ -559,16 +560,21 @@ export function PhotosScreen() {
 
 /* ---------------- Coach ---------------- */
 
-const PANEL_GROUPS = {
-  act: { label: "ACTIVOS", count: 4, color: "var(--ok)", valueColor: "#fff", names: ["Camila Soto", "Tomás Pérez", "Valentina Ríos", "Diego Herrera"] },
-  ale: { label: "EN ALERTA", count: 1, color: "var(--pending)", valueColor: "var(--pending)", names: ["Tomás Pérez · pago pendiente"] },
-  pen: { label: "PENDIENTES", count: 2, color: "#8FB2FF", valueColor: "#fff", names: ["matias.r@correo.com", "fernanda.l@correo.com"] },
-  baj: { label: "BAJAS", count: 1, color: "var(--app-t2)", valueColor: "var(--app-t3)", names: ["Josefa Muñoz"] },
-} as const;
-type PanelGroup = keyof typeof PANEL_GROUPS;
+const PANEL_GROUPS = [
+  { label: "ACTIVOS", count: 4, color: "var(--ok)", valueColor: "#fff" },
+  { label: "ALERTA", count: 1, color: "var(--pending)", valueColor: "var(--pending)" },
+  { label: "PEND.", count: 2, color: "#8FB2FF", valueColor: "#fff" },
+  { label: "BAJAS", count: 1, color: "var(--app-t2)", valueColor: "var(--app-t3)" },
+] as const;
+
+const formatClp = (value: number) => `$${value.toLocaleString("es-CL")}`;
 
 export function CoachPanelScreen() {
-  const [group, setGroup] = useState<PanelGroup>("act");
+  const [month, setMonth] = useState(DEMO_EARNINGS.length - 1);
+  const maxValue = Math.max(...DEMO_EARNINGS.map((item) => item.amount));
+  const barWidth = 22;
+  const slot = 220 / DEMO_EARNINGS.length;
+  const selected = DEMO_EARNINGS[month];
   return (
     <PhoneFrame label="Demostración: panel de coach" subtitle="Coaching" demoMessage={null}>
       <div style={{ textAlign: "center" }}>
@@ -591,20 +597,47 @@ export function CoachPanelScreen() {
           </div>
         </div>
       </div>
-      <b style={{ fontSize: 11 }}>Tus alumnos · toca un grupo</b>
-      <div className={s.g2}>
-        {(Object.keys(PANEL_GROUPS) as PanelGroup[]).map((key) => {
-          const item = PANEL_GROUPS[key];
-          return (
-            <button type="button" key={key} className={cx(s.card, s.tile)} aria-pressed={group === key} onClick={() => setGroup(key)}>
-              <span className={s.lbl} style={{ color: item.color }}>● {item.label}</span>
-              <span className={s.big} style={{ color: item.valueColor }}>{item.count}</span>
-            </button>
-          );
-        })}
+      <div className={s.groups}>
+        {PANEL_GROUPS.map((item) => (
+          <div className={cx(s.card, s.groupTile)} key={item.label}>
+            <span className={s.lbl} style={{ color: item.color }}>{item.label}</span>
+            <b style={{ color: item.valueColor }}>{item.count}</b>
+          </div>
+        ))}
       </div>
-      <div className={cx(s.card, s.inner)}>
-        {PANEL_GROUPS[group].names.map((name) => <div key={name} style={{ padding: "2px 0" }}>{name}</div>)}
+      <div className={cx(s.card, s.inner)} style={{ padding: 8 }}>
+        <div className={s.row}>
+          <span className={s.lbl}>GANANCIAS MES A MES · TOCA UN MES</span>
+        </div>
+        <svg viewBox="0 0 220 92" width="100%" role="group" aria-label="Ganancias mes a mes" style={{ marginTop: 6 }}>
+          <line x1="0" x2="220" y1="76" y2="76" stroke="rgba(255,255,255,.1)" />
+          {DEMO_EARNINGS.map((item, index) => {
+            const height = Math.max(4, (item.amount / maxValue) * 64);
+            const x = index * slot + (slot - barWidth) / 2;
+            const active = index === month;
+            return (
+              <g
+                key={item.month}
+                className={s.point}
+                role="button"
+                tabIndex={0}
+                aria-label={`${item.month}: ${formatClp(item.amount)}`}
+                aria-pressed={active}
+                onClick={() => setMonth(index)}
+                onKeyDown={(event) => activateOnKey(event, () => setMonth(index))}
+              >
+                <rect x={index * slot} y="0" width={slot} height="92" fill="transparent" />
+                <rect x={x} y={76 - height} width={barWidth} height={height} rx="4" fill={active ? "#3c7aff" : "rgba(60,122,255,.35)"} />
+                <text x={x + barWidth / 2} y="88" textAnchor="middle" fontSize="7.5" fontFamily="var(--mono)" fill={`rgba(255,255,255,${active ? 0.9 : 0.45})`}>
+                  {item.month}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        <div className={s.tip}>
+          {selected.month} · <b>{formatClp(selected.amount)}</b>{selected.current ? " · en curso" : ""}
+        </div>
       </div>
     </PhoneFrame>
   );

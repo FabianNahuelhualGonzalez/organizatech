@@ -28,7 +28,7 @@ export function SiteFooter() {
           <h3>Producto</h3>
           <a href="#producto">Así se ve</a>
           <a href="#como-funciona">Cómo funciona</a>
-          <a href="#coaches">Coaches</a>
+          <a href="#coach">Coach</a>
           <a href="#preguntas">Preguntas</a>
         </nav>
         <nav className={styles.column} aria-label="Legal">
