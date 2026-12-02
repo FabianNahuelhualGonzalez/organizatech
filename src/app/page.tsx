@@ -98,7 +98,12 @@ export default function HomePage() {
           </nav>
 
           <Link className={styles.headerCta} href="/login">
-            Iniciar sesión <span aria-hidden="true">↗</span>
+            Iniciar sesión{" "}
+            <span className={styles.ctaIcon} aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" />
+              </svg>
+            </span>
           </Link>
         </div>
       </header>
