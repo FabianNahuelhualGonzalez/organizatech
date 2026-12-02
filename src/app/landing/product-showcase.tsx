@@ -51,7 +51,7 @@ const PANELS = [
 const SWIPE_THRESHOLD = 50;
 
 // Carrusel tipo álbum: un teléfono al centro y los vecinos más pequeños a los lados.
-function Coverflow({ shots, label }: { shots: readonly Shot[]; label: string }) {
+function Coverflow({ shots, label, onEnd }: { shots: readonly Shot[]; label: string; onEnd?: () => void }) {
   const [current, setCurrent] = useState(0);
   const drag = useRef<{ x: number; y: number; id: number } | null>(null);
   const last = shots.length - 1;
@@ -144,17 +144,23 @@ function Coverflow({ shots, label }: { shots: readonly Shot[]; label: string }) 
         </div>
         <button type="button" aria-label="Pantalla siguiente" disabled={current === last} onClick={() => go(current + 1)}>→</button>
       </div>
+
+      {onEnd && current === last ? (
+        <button type="button" className={styles.coachInvite} onClick={onEnd}>
+          ¿Eres coach? <span aria-hidden="true">→</span>
+        </button>
+      ) : null}
     </div>
   );
 }
 
 export function ProductShowcase() {
   const [active, setActive] = useState(0);
+  const coachIndex = PANELS.findIndex((panel) => panel.id === "coa");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // "#coach" (menú, footer o URL) abre la pestaña de coach.
   useEffect(() => {
-    const coachIndex = PANELS.findIndex((panel) => panel.id === "coa");
     const sync = () => {
       if (window.location.hash === "#coach") setActive(coachIndex);
     };
@@ -169,7 +175,12 @@ export function ProductShowcase() {
       window.removeEventListener("hashchange", sync);
       document.removeEventListener("click", onClick);
     };
-  }, []);
+  }, [coachIndex]);
+
+  const openCoach = () => {
+    setActive(coachIndex);
+    tabRefs.current[coachIndex]?.focus();
+  };
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -199,6 +210,7 @@ export function ProductShowcase() {
               onKeyDown={(event) => onTabKeyDown(event, index)}
             >
               {panel.label}
+              {panel.id === "coa" ? <span className={styles.tabBadge} aria-hidden="true">+3</span> : null}
             </button>
           ))}
         </div>
@@ -212,7 +224,13 @@ export function ProductShowcase() {
           aria-labelledby={`tab-${panel.id}`}
           hidden={active !== index}
         >
-          {active === index ? <Coverflow shots={panel.shots} label={`Pantallas ${panel.label.toLowerCase()}`} /> : null}
+          {active === index ? (
+            <Coverflow
+              shots={panel.shots}
+              label={`Pantallas ${panel.label.toLowerCase()}`}
+              onEnd={panel.id === "coa" ? undefined : openCoach}
+            />
+          ) : null}
           {panel.id === "coa" ? (
             <div className={styles.coachExtras}>
               <LinkFlow />

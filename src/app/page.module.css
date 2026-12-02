@@ -322,15 +322,51 @@
   font-style: normal;
 }
 
+/* Título escrito en bucle: el fantasma reserva el espacio y el texto vivo se superpone. */
+.heroTitle {
+  position: relative;
+}
+
+.titleGhost {
+  visibility: hidden;
+}
+
+.titleLive {
+  position: absolute;
+  inset: 0;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.07em;
+  height: 0.82em;
+  margin-left: 0.06em;
+  border-radius: 2px;
+  background: var(--blue);
+  vertical-align: -0.04em;
+  animation: caretBlink 1s steps(1) infinite;
+}
+
+@keyframes caretBlink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .lead {
   max-width: 560px;
   color: var(--muted);
   font-size: 20px;
   line-height: 1.5;
-}
-
-.lead.leadSmall {
-  font-size: 17px;
 }
 
 .cta {
@@ -350,12 +386,6 @@
 
 .cta:hover {
   background: #5089ff;
-}
-
-.note {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 13px;
 }
 
 .beta {
@@ -591,6 +621,48 @@
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.tabBadge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 20px;
+  margin-left: 8px;
+  border-radius: 999px;
+  padding: 0 6px;
+  color: #fff;
+  background: rgba(60, 122, 255, 0.85);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.tabs button[aria-selected="true"] .tabBadge {
+  color: var(--blue);
+  background: #fff;
+}
+
+.coachInvite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid rgba(143, 178, 255, 0.5);
+  border-radius: 999px;
+  padding: 0 20px;
+  color: #fff;
+  background: rgba(60, 122, 255, 0.14);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: accordionIn 260ms ease;
+}
+
+.coachInvite:hover {
+  background: rgba(60, 122, 255, 0.24);
 }
 
 .tabs button[aria-selected="true"] {
