@@ -1,5 +1,5 @@
 import type { ExerciseTemplate } from "@/lib/progress/types";
-import type { LatestExercisePerformance } from "@/lib/training/exercise-last-performance-repository";
+import type { ExerciseLastPerformancePresentationInput } from "@/lib/training/exercise-last-performance-presentation";
 import { formatDecimalEs, parseDecimalWeightInput, roundDecimal } from "@/lib/progress/weight-format";
 import {
   normalizeExerciseDraft,
@@ -7,6 +7,7 @@ import {
 } from "@/lib/training/training-exercise-draft";
 
 const minimumTargetSets = 1;
+type LatestExercisePerformance = NonNullable<ExerciseLastPerformancePresentationInput["latest"]>;
 const maximumSeriesColumns = 5;
 
 export interface ActiveWorkoutSeriesLayout {
@@ -275,9 +276,7 @@ export function buildActiveWorkoutGoalsPresentation(
   const parsedWeight = parseDecimalWeightInput(draft.weight);
   const hasRecordedWeight = parsedWeight !== null && parsedWeight > 0;
   const presentedWeight = parsedWeight ?? 0;
-  const historicalWeights = latest?.series.map((series) => series.weight)
-    .filter((weight): weight is number => weight !== null && Number.isFinite(weight) && weight >= 0) ?? [];
-  const lastWeight = historicalWeights.length > 0 ? Math.max(...historicalWeights) : null;
+  const lastWeight = getLastRecordedWeight(latest);
   const referenceWeight = lastWeight ?? exercise.baseWeight;
   const weightComplete = hasRecordedWeight && parsedWeight >= referenceWeight;
   const weightDifference = roundDecimal(presentedWeight - referenceWeight);
@@ -315,6 +314,12 @@ export function buildActiveWorkoutGoalsPresentation(
     },
     registration: validateActiveWorkoutExerciseDraft(exercise, draft),
   };
+}
+
+export function getLastRecordedWeight(latest?: LatestExercisePerformance | null): number | null {
+  const weights = latest?.series.map((series) => series.weight)
+    .filter((weight): weight is number => weight !== null && Number.isFinite(weight) && weight > 0) ?? [];
+  return weights.length > 0 ? Math.max(...weights) : null;
 }
 
 export function buildActiveWorkoutSheetGoals(
