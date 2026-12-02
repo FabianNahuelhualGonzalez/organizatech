@@ -57,6 +57,12 @@ export interface CoachCommercialPageStats {
   readonly pendingAmount: number;
   readonly monthlyRiskCount: number;
   readonly monthlyRiskAmount: number;
+  /** All registered, unpaid periods for currently linked students. */
+  readonly unpaidAmount?: number;
+  readonly unpaidCount?: number;
+  /** Estimated next renewal within 30 days, not an invoice or a collection. */
+  readonly upcomingRenewalAmount?: number;
+  readonly upcomingRenewalCount?: number;
   readonly maxStudents: number;
   readonly currentBreakdown: readonly CoachCommercialBreakdown[];
   readonly years: readonly CoachCommercialYear[];

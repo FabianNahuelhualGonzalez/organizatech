@@ -58,17 +58,17 @@ const portfolio: CoachCommercialPortfolio = {
 test("existing dashboard cards receive distinct real estimate, payments, alerts and month facts", () => {
   const view = buildCoachCommercialDashboardView({ base: base(), portfolio,
     selectedMonthId: "2026-10", pendingInvitations: 3 });
-  assert.deepEqual([view.income.amount.value, view.income.potential.value], [45000, 20000]);
-  assert.equal(view.income.potentialLabel, "PAGOS CONFIRMADOS");
+  assert.deepEqual([view.income.amount.value, view.income.potential.value], [20000, 45000]);
+  assert.equal(view.income.potentialLabel, "PERÍODOS INICIADOS");
   assert.deepEqual([view.portfolio.active.value, view.portfolio.pending.value], [2, 3]);
   assert.deepEqual(view.alerts.rows.map((row) => row.id), ["due"]);
   assert.equal(view.chart.months[0].confirmedPayments?.value, 20000);
   assert.equal(view.chart.months[0].estimatedIncome.value, 45000);
   assert.equal(view.renewals.rows[0].state, "pending");
   const markup = renderToStaticMarkup(createElement(CoachDashboardView, { view, actions: {} }));
-  const headings = ["INGRESO DE ESTE MES", "Tus alumnos", "Requieren tu atención", "Tus asesorías mes a mes", "Renovaciones"];
+  const headings = ["COBRADO ESTE MES", "Tus alumnos", "Requieren tu atención", "Tus asesorías mes a mes", "Renovaciones"];
   for (let i = 1; i < headings.length; i++) assert.ok(markup.indexOf(headings[i - 1]) < markup.indexOf(headings[i]));
-  assert.match(markup, /PAGOS CONFIRMADOS/);
+  assert.match(markup, /PERÍODOS INICIADOS/);
   assert.match(markup, /45\.000 CLP/);
   assert.doesNotMatch(markup, /Portafolio comercial/);
 });
@@ -78,6 +78,7 @@ test("paged dashboard keeps server totals beyond the visible commercial rows", (
     itemCursor: "next", monthCursor: "2026-10", stats: {
       alertCount: 7, pendingCount: 6, renewedCount: 8, declinedCount: 2,
       pendingAmount: 180000, monthlyRiskCount: 4, monthlyRiskAmount: 120000,
+      unpaidAmount: 90000, unpaidCount: 3, upcomingRenewalAmount: 45000, upcomingRenewalCount: 1,
       maxStudents: 10, currentBreakdown: [], years: [{ year: 2026, estimatedClp: 500000,
         confirmedPaymentsClp: 320000 }],
     } };
@@ -85,11 +86,33 @@ test("paged dashboard keeps server totals beyond the visible commercial rows", (
     selectedMonthId: "2026-10", pendingInvitations: 3 });
   assert.deepEqual([view.income.amount.value, view.income.potential.value,
     view.income.atRisk.value, view.portfolio.alert.value, view.renewals.atStake.value],
-  [45000, 20000, 120000, 7, 180000]);
+  [20000, 45000, 90000, 7, 180000]);
+  assert.equal(view.income.upcomingRenewals?.value, 45000);
   assert.match(view.renewals.stack?.ariaLabel ?? "", /8 renovadas, 6 pendientes, 2 no continuadas/);
   assert.equal(view.chart.hasMore, true);
   assert.equal(view.renewals.hasMore, true);
   assert.equal(view.alerts.footerLabel, "Cargar más");
+});
+
+test("a continuing student paid last month is not mistaken for cash collected this month", () => {
+  const ongoing: CoachCommercialPortfolio = {
+    ...portfolio, serverToday: "2026-12-01", currentMonth: "2026-12", activeCount: 1,
+    items: [{ ...portfolio.items[0], latestPeriod: { ...current,
+      startsOn: "2026-11-05", endsBefore: "2026-12-05", paidAt: "2026-11-05T15:00:00Z" } }],
+    periods: [], months: [{ month: "2026-12", estimatedClp: 0,
+      confirmedPaymentsClp: 0, periodCount: 0, students: 1, joined: 0, left: 0 }],
+    stats: { alertCount: 1, pendingCount: 0, renewedCount: 0, declinedCount: 0,
+      pendingAmount: 0, monthlyRiskCount: 0, monthlyRiskAmount: 0,
+      unpaidAmount: 0, unpaidCount: 0, upcomingRenewalAmount: 45000, upcomingRenewalCount: 1,
+      maxStudents: 1, currentBreakdown: [], years: [] },
+  };
+  const view = buildCoachCommercialDashboardView({ base: base(), portfolio: ongoing,
+    selectedMonthId: null, pendingInvitations: 0 });
+  assert.equal(view.portfolio.active.value, 1);
+  assert.equal(view.income.amount.value, 0);
+  assert.equal(view.income.atRisk.value, 0);
+  assert.equal(view.income.upcomingRenewals?.value, 45000);
+  assert.equal(view.income.potential.value, 0);
 });
 
 test("missing portfolio never falls back to tariff times invitations or invents months", () => {

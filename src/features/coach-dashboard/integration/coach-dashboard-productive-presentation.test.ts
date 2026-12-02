@@ -4,6 +4,7 @@ import test from "node:test";
 import type { CoachActiveRelationshipsSnapshot } from "@/features/coach-clients/hooks/coach-active-relationships-controller-contract";
 import type { CoachPendingInvitationsSnapshot } from "@/features/coach-clients/hooks/coach-pending-invitations-controller-contract";
 import type { CoachPreferencesControllerState } from "../hooks/coach-preferences-controller-contract";
+import type { CoachCommercialPortfolio, CoachCommercialItem } from "../model/coach-commercial-portfolio";
 import {
   buildCoachClientsView,
   buildCoachDashboardView,
@@ -86,7 +87,7 @@ test("separa invitaciones pendientes de pagos y conserva métricas sin fuente co
 
 test("la fila pendiente expone sólo email y metadatos de invitación", () => {
   const view = buildCoachClientsView({ tab: "pending", query: "", active, pending,
-    needsAgreementEpisodeIds: active.items.map((item) => item.id) });
+    portfolio: null });
   assert.equal(view.content.kind, "rows");
   if (view.content.kind !== "rows") return;
   assert.equal(view.content.rows.length, 1);
@@ -104,10 +105,47 @@ test("el vínculo aceptado sin acuerdo conserva una alerta en la cartera de alum
   const episodeId = active.items[0]?.id;
   assert.ok(episodeId);
   const view = buildCoachClientsView({ tab: "active", query: "", active, pending,
-    needsAgreementEpisodeIds: [episodeId] });
+    portfolio: { serverToday: "2026-09-16", currentMonth: "2026-09", activeCount: 1, unlinkedCount: 0,
+      items: [{ episodeId, studentName: "Ana Pérez", linkedAt: active.items[0].linkedAt,
+        unlinkedAt: null, agreementStart: null, agreementEnd: null, status: "needs_agreement",
+        version: null, latestPeriod: null }], periods: [], months: [] } });
   assert.equal(view.content.kind, "rows");
   if (view.content.kind !== "rows") return;
-  assert.equal(view.content.rows.find((row) => row.id === episodeId)?.metaLabel, "Sin acuerdo comercial");
+  const row = view.content.rows.find((candidate) => candidate.id === episodeId);
+  assert.deepEqual(row?.state === "active" ? row.billing : null, { kind: "message", label: "Sin tarifa configurada" });
+});
+
+test("el resumen comercial diferencia cobro, pago, vencimiento y datos faltantes", () => {
+  const id = active.items[0].id;
+  const item: CoachCommercialItem = { episodeId: id, studentName: "Ana Pérez", linkedAt: active.items[0].linkedAt,
+    unlinkedAt: null, agreementStart: "2026-09-01", agreementEnd: null, status: "active", version: null,
+    latestPeriod: { id: "33333333-3333-4333-8333-333333333333", episodeId: id, startsOn: "2026-09-01",
+      endsBefore: "2026-10-01", amountClp: 45_000, frequency: "monthly", paidAt: null } };
+  const portfolio: CoachCommercialPortfolio = { serverToday: "2026-09-16", currentMonth: "2026-09",
+    activeCount: 1, unlinkedCount: 0, items: [item], periods: [], months: [] };
+  const row = (source: CoachCommercialPortfolio | null, students?: Readonly<Record<string, CoachCommercialItem>>) => {
+    const view = buildCoachClientsView({ tab: "active", query: "", active, pending, portfolio: source, students });
+    assert.equal(view.content.kind, "rows");
+    const first = view.content.kind === "rows" ? view.content.rows[0] : null;
+    return first?.state === "active" ? first.billing : null;
+  };
+  const paid = { ...item, latestPeriod: { ...item.latestPeriod!, paidAt: "2026-09-02T12:00:00Z" } };
+  assert.deepEqual(row(portfolio), { kind: "period", amount: "$45.000 CLP/mes", status: "POR COBRAR",
+    tone: "unpaid", detail: "Vence el 1 oct" });
+  assert.deepEqual(row({ ...portfolio, items: [paid] }), { kind: "period", amount: "$45.000 CLP/mes",
+    status: "PAGADO", tone: "paid", detail: "Próxima renovación: 1 oct" });
+  for (const [today, tone] of [["2026-09-27", "paid"], ["2026-09-28", "warning"],
+    ["2026-09-30", "warning"]] as const) {
+    const result = row({ ...portfolio, serverToday: today, items: [paid] });
+    assert.equal(result?.kind === "period" ? result.tone : null, tone);
+  }
+  assert.deepEqual(row({ ...portfolio, serverToday: "2026-09-30" }), { kind: "period", amount: "$45.000 CLP/mes",
+    status: "POR COBRAR", tone: "unpaid", detail: "Vence el 1 oct" });
+  assert.deepEqual(row({ ...portfolio, serverToday: "2026-10-02", items: [{ ...paid, status: "pending_renewal" }] }),
+    { kind: "period", amount: "$45.000 CLP/mes", status: "VENCIDO", tone: "unpaid",
+      detail: "Renovación pendiente · Venció el 1 oct" });
+  assert.deepEqual(row({ ...portfolio, items: [] }), { kind: "message", label: "Información de cobro no disponible" });
+  assert.equal(row({ ...portfolio, items: [] }, { [id]: item })?.kind, "period");
 });
 
 test("expone paginación sólo cuando el cursor autoritativo permite cargar otra página", () => {

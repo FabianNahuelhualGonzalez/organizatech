@@ -202,6 +202,15 @@ function coachAssignments(value: unknown): readonly CoachEvaluationAssignment[] 
   });
 }
 
+/** Validates a completed assignment returned by the coach reports inbox. */
+export function parseCoachEvaluationReport(value: unknown): CoachEvaluationAssignment {
+  const assignment = coachAssignments([value])[0]!;
+  if (assignment.status !== "completed" || !assignment.completedAt) {
+    throw new EvaluationRepositoryError("unavailable");
+  }
+  return assignment;
+}
+
 function studentAssignments(value: unknown): readonly StudentEvaluationAssignment[] {
   if (!Array.isArray(value) || value.length > 500) throw new EvaluationRepositoryError("unavailable");
   return value.map((candidate) => {

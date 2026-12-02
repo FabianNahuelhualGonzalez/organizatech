@@ -2,15 +2,16 @@
 // Private photos use authorized Blob URLs, which Next Image cannot optimize.
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileText, Image as ImageIcon, Search, X } from "lucide-react";
+import { ClipboardList, FileText, Image as ImageIcon, Search, X } from "lucide-react";
 import { AppBackButton } from "@/ui/navigation/app-back-button";
 import { CoachLinkedStudentAvatar, type CoachLinkedStudentAvatarLoader } from "@/features/coach-clients/components/coach-linked-student-avatar";
+import { CoachEvaluationDetail } from "@/features/evaluations/components/coach-evaluations";
 import type { CoachReportFilters, CoachReportItem, CoachReportSummary } from "../data/coach-reports-repository";
 import type { CoachReportsState } from "../hooks/use-coach-reports";
 import styles from "./coach-reports-view.module.css";
 
 type Status = "pending" | "reviewed" | "all";
-type Kind = "photos" | "medical_document" | null;
+type Kind = "photos" | "medical_document" | "evaluation" | null;
 const DATE = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Santiago" });
 const TIME = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Santiago" });
 const CIVIL = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "America/Santiago" });
@@ -19,7 +20,9 @@ function day(value: string) { const p = Object.fromEntries(CIVIL.formatToParts(n
 function age(value: string, now: string) { return Math.round((day(now) - day(value)) / 86400000); }
 function group(value: string, now: string) { const n = age(value, now); return n === 0 ? "HOY" : n === 1 ? "AYER" : n < 7 && n > 1 ? "ESTA SEMANA" : new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "America/Santiago" }).format(new Date(value)).toUpperCase(); }
 function relative(value: string, now: string) { const n = age(value, now); return n === 0 ? "hoy " + TIME.format(new Date(value)) : n === 1 ? "ayer " + TIME.format(new Date(value)) : n < 7 && n > 1 ? "hace " + n + " días" : date(value); }
-function title(kind: "photos" | "medical_document") { return kind === "photos" ? "Fotos de progreso" : "Documento médico"; }
+function title(kind: "photos" | "medical_document" | "evaluation") {
+  return kind === "photos" ? "Fotos de progreso" : kind === "evaluation" ? "Evaluación respondida" : "Documento médico";
+}
 function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join(""); }
 function usePhotoUrls(items: readonly CoachReportItem[], download: (item: CoachReportItem) => Promise<Blob>) {
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -39,10 +42,10 @@ function ReportRow({ report, now, selected, onOpen, coachId, loadStudentAvatar }
   return <button className={styles.report + (!report.reviewedAt ? " " + styles.pendingRow : "")} type="button" aria-current={selected ? "true" : undefined} onClick={onOpen}>
     <span className={styles.avatarWrap}><CoachLinkedStudentAvatar coachId={coachId} episodeId={report.episodeId} className={styles.avatar} loadAvatar={loadStudentAvatar}>{initials(report.studentName)}</CoachLinkedStudentAvatar>{!report.reviewedAt && <i />}</span>
     <span className={styles.reportName}>{report.studentName}</span><span className={styles.reportDate}>{relative(report.sentAt, now)}</span>
-    <span className={styles.reportMeta}>{report.kind === "photos" ? <ImageIcon size={14} /> : <FileText size={14} />}
-      <span>{title(report.kind)} · <span className={report.itemCount ? "" : styles.zero}>{report.itemCount
+    <span className={styles.reportMeta}>{report.kind === "photos" ? <ImageIcon size={14} /> : report.kind === "evaluation" ? <ClipboardList size={14} /> : <FileText size={14} />}
+      <span>{report.kind === "evaluation" ? report.evaluationName + " · Respondida" : <>{title(report.kind)} · <span className={report.itemCount ? "" : styles.zero}>{report.itemCount
         ? report.itemCount + " " + (report.kind === "photos" ? (report.itemCount === 1 ? "foto" : "fotos") : (report.itemCount === 1 ? "archivo" : "archivos"))
-        : "Sin archivos"}</span></span></span>
+        : "Sin archivos"}</span></>}</span></span>
     <span className={styles.reportStatus}><span className={styles.chip + " " + (report.reviewedAt ? styles.muted : styles.warn)}>{report.reviewedAt ? "Revisado" : "Pendiente"}</span></span>
   </button>;
 }
@@ -115,7 +118,7 @@ export function CoachReportsView({ state, coachId, loadStudentAvatar, onBack, on
   return <section ref={root} className={styles.view + (detail ? " " + styles.hasDetail : "")} aria-label="Reportes de alumnos">
     <div className={styles.listPane} hidden={!!detail && !wide}><div className={styles.listInner}>
       <div className={styles.backRow}><AppBackButton onBack={onBack} label="Volver al panel" /></div>
-      <div className={styles.heading}><h2>Reportes de alumnos</h2><p>Fotos de progreso y documentos que tus alumnos compartieron contigo.</p></div>
+      <div className={styles.heading}><h2>Reportes de alumnos</h2><p>Evaluaciones respondidas, fotos de progreso y documentos que tus alumnos compartieron contigo.</p></div>
       <div className={styles.filters}>
         <div className={styles.tabs} role="group" aria-label="Estado de reportes">{(["all", "pending", "reviewed"] as const).map((value) =>
           <button type="button" key={value} aria-pressed={status === value} onClick={() => { setStatus(value); setPinned(null); onFilter({ status: value, kind, query }); onCloseDetail(); }}>
@@ -126,6 +129,7 @@ export function CoachReportsView({ state, coachId, loadStudentAvatar, onBack, on
         <div className={styles.types} role="group" aria-label="Tipo de reporte">
           <button type="button" aria-pressed={kind === "photos"} onClick={() => { const next = kind === "photos" ? null : "photos"; setKind(next); setPinned(null); onFilter({ status, kind: next, query }); onCloseDetail(); }}>Fotos</button>
           <button type="button" aria-pressed={kind === "medical_document"} onClick={() => { const next = kind === "medical_document" ? null : "medical_document"; setKind(next); setPinned(null); onFilter({ status, kind: next, query }); onCloseDetail(); }}>Documentos</button>
+          <button type="button" aria-pressed={kind === "evaluation"} onClick={() => { const next = kind === "evaluation" ? null : "evaluation"; setKind(next); setPinned(null); onFilter({ status, kind: next, query }); onCloseDetail(); }}>Evaluaciones</button>
         </div>
       </div>
       {state.phase === "loading" && <p className={styles.empty} role="status">Cargando reportes…</p>}
@@ -140,13 +144,13 @@ export function CoachReportsView({ state, coachId, loadStudentAvatar, onBack, on
     <div className={styles.detailPane} hidden={!detail && !wide}>{detail ? <>
       <div className={styles.detailHead}><div className={styles.mobileBack} ref={detailBack}><AppBackButton onBack={onCloseDetail} label="Reportes de alumnos" /></div>
         <div className={styles.person}><CoachLinkedStudentAvatar coachId={coachId} episodeId={detail.episodeId} className={styles.avatar} loadAvatar={loadStudentAvatar}>{initials(detail.studentName)}</CoachLinkedStudentAvatar><div><h2>{detail.studentName}</h2>
-          <p>{title(detail.kind)} · recibido el {date(detail.sentAt)}, {TIME.format(new Date(detail.sentAt))}</p>
+          <p>{title(detail.kind)} · {detail.kind === "evaluation" ? "respondida" : "recibido"} el {date(detail.sentAt)}, {TIME.format(new Date(detail.sentAt))}</p>
           <span className={styles.chip + " " + (detail.reviewedAt ? styles.ok : styles.warn)}>{detail.reviewedAt ? "Revisado el " + date(detail.reviewedAt) : "Pendiente"}</span></div></div>
         <button className={styles.studentLink} type="button" onClick={() => onStudentRecord(detail.episodeId)}>Ver ficha del alumno ›</button></div>
       {detail.kind === "photos" && !!photos.length && <div className={styles.detailTabs} role="group" aria-label="Vista del reporte">
         <button type="button" aria-pressed={tab === "report"} onClick={() => setTab("report")}>Reporte</button>
         <button type="button" aria-pressed={tab === "compare"} disabled={!common.length} title={common.length ? undefined : "Sin anterior para comparar"} onClick={() => setTab("compare")}>Comparar</button></div>}
-      <div className={styles.detailBody}>{tab === "compare" && common.length ? <>
+      <div className={styles.detailBody}>{detail.evaluation ? <CoachEvaluationDetail assignment={detail.evaluation} onCloseDetail={onCloseDetail} backLabel="Volver a reportes" /> : tab === "compare" && common.length ? <>
         <div className={styles.poses}>{common.map((p) => <button type="button" aria-pressed={chosenPose === p} key={p} onClick={() => setPose(p)}>{p}</button>)}</div>
         <div className={styles.comparison}>{[
           { label: "Antes · " + date(state.previous!.sentAt), item: earlier.find((i) => i.pose === chosenPose), images: oldUrls },
