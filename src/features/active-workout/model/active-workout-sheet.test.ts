@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   buildActiveWorkoutGoalsPresentation,
   buildActiveWorkoutSheetGoals,
+  getLastRecordedWeight,
   canSaveActiveWorkoutDrafts,
   closeActiveWorkoutSheet,
   createActiveWorkoutRegistrationCommit,
@@ -405,6 +406,8 @@ test("el peso registrado se compara con los 18 kg reales aunque el plan sugiera 
       reps: 10, rir: null, notes: null, createdAt: "2026-12-01T10:00:00Z" }],
   };
   const improvement = buildActiveWorkoutSheetGoals(exercise, sheetDraft({ weight: "20,2" }), latest);
+  assert.equal(getLastRecordedWeight(latest), 18);
+  assert.equal(getLastRecordedWeight({ ...latest, series: [{ ...latest.series[0], weight: 0 }] }), null);
   assert.deepEqual(improvement.weight, {
     value: "20,2 de 18 kg", status: "+2,2 kg sobre el último registro", complete: true,
   });
