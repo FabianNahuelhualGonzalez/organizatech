@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { CookieNoticeButton } from "./cookie-notice";
 import { InstagramIcon } from "./icons";
+import { LEGAL_EMAIL } from "./legal-page";
 import styles from "./site.module.css";
 
 // Instagram queda en "Muy pronto" hasta que el dueño de producto entregue el usuario.
-// Contacto: "[correo de contacto]" pendiente de completar por el dueño de producto.
 export function SiteFooter() {
   return (
     <footer className={styles.footer}>
@@ -39,7 +39,7 @@ export function SiteFooter() {
         </nav>
         <div className={styles.column}>
           <h3>Contacto</h3>
-          <span className={styles.placeholder}>[correo de contacto]</span>
+          <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>
           <span className={styles.mutedLine}>Santiago, Chile</span>
         </div>
       </div>

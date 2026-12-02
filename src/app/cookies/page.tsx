@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Fill, LegalPage, LegalTable } from "../landing/legal-page";
+import { LegalEmail, LegalPage, LegalTable } from "../landing/legal-page";
 
 export const metadata: Metadata = {
   title: "Política de cookies · Organizatech",
@@ -37,7 +37,7 @@ export default function CookiesPage() {
       <LegalTable
         head={["Nombre", "Tipo", "Para qué", "Duración"]}
         rows={[
-          [<>Sesión de Supabase (<Fill>[nombre de la clave]</Fill>)</>, "Necesaria · almacenamiento local", "Mantener tu sesión iniciada de forma segura.", "Hasta que cierras sesión"],
+          ["Sesión de Supabase (sb-…-auth-token)", "Necesaria · almacenamiento local", "Mantener tu sesión iniciada de forma segura.", "Hasta que cierras sesión"],
           ["Preferencias de la app", "Necesaria · almacenamiento local / de sesión", "Recordar datos temporales, como un formulario en curso o tu foto de perfil recién cargada.", "Sesión o hasta cerrar sesión"],
           ["ot-cookie-notice-v1", "Necesaria · almacenamiento local", "Recordar que ya viste este aviso.", "Hasta que borres los datos del navegador"],
         ]}
@@ -57,7 +57,7 @@ export default function CookiesPage() {
 
       <h2 id="contacto">5. Contacto</h2>
       <p>
-        Si tienes preguntas, escríbenos a <Fill>[correo de privacidad]</Fill>. Más información en nuestra{" "}
+        Si tienes preguntas, escríbenos a <LegalEmail />. Más información en nuestra{" "}
         <Link href="/privacidad">Política de privacidad</Link>.
       </p>
     </LegalPage>
