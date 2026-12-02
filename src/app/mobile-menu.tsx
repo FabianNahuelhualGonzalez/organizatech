@@ -6,7 +6,9 @@ import styles from "./page.module.css";
 const menuItems = [
   { href: "#producto", label: "Producto" },
   { href: "#como-funciona", label: "Cómo funciona" },
-  { href: "#coaches", label: "Coaches" },
+  { href: "#coach", label: "Coach" },
+  { href: "#privacidad", label: "Privacidad" },
+  { href: "#preguntas", label: "Preguntas" },
 ];
 
 export function MobileMenu() {
