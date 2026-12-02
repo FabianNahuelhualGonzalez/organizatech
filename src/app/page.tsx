@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CookieNotice } from "./landing/cookie-notice";
 import { landingMono } from "./landing/fonts";
+import { HeroTitle } from "./landing/hero-title";
 import { HowItWorks } from "./landing/how-it-works";
 import { ConsentIcon, DocumentIcon, LockIcon, PersonIcon } from "./landing/icons";
 import { ProductShowcase } from "./landing/product-showcase";
@@ -111,20 +112,13 @@ export default function HomePage() {
       <section className={`${styles.wrap} ${styles.hero}`}>
         <div className={styles.heroCopy}>
           <p className={styles.kicker}><span aria-hidden="true" /> Seguimiento de entrenamiento</p>
-          <h1>
-            Entrena con un plan.<br />
-            <em>Avanza con evidencia.</em>
-          </h1>
+          <HeroTitle />
           <p className={styles.lead}>
             Tu rutina, tus sesiones y tu progreso en un solo lugar.
-          </p>
-          <p className={`${styles.lead} ${styles.leadSmall}`}>
-            ¿Tienes coach? Invítalo y sigan tu progreso juntos.
           </p>
           <Link className={styles.cta} href="/login?mode=registro&tipo=usuario">
             Crear mi cuenta <span aria-hidden="true">→</span>
           </Link>
-          <p className={styles.note}>Tu cuenta. Tus datos. Tu progreso.</p>
           <p className={styles.beta}><b aria-hidden="true">●</b> Por ahora somos página web · Pronto lanzaremos nuestra app</p>
         </div>
         <div className={styles.heroStage}>
