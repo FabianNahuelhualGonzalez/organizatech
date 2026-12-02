@@ -1,6 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CookieNotice } from "./landing/cookie-notice";
+import { landingMono } from "./landing/fonts";
+import { HeroTitle } from "./landing/hero-title";
+import { HowItWorks } from "./landing/how-it-works";
+import { ConsentIcon, DocumentIcon, LockIcon, PersonIcon } from "./landing/icons";
+import { ProductShowcase } from "./landing/product-showcase";
+import { RegisterScreen } from "./landing/screens";
+import { SiteFooter } from "./landing/site-footer";
 import { MobileMenu } from "./mobile-menu";
 import styles from "./page.module.css";
 
@@ -10,51 +18,73 @@ export const metadata: Metadata = {
     "Organiza tu rutina, registra cada sesión y entiende tu progreso sin depender de notas sueltas.",
 };
 
-const workflow = [
+// Zonas seguras (notch, isla dinámica y barra de inicio) sólo en el sitio público.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
+
+const navigationItems = [
+  { href: "#producto", label: "Producto" },
+  { href: "#como-funciona", label: "Cómo funciona" },
+  { href: "#coach", label: "Coach" },
+  { href: "#privacidad", label: "Privacidad" },
+  { href: "#preguntas", label: "Preguntas" },
+];
+
+const privacyCards = [
   {
-    number: "01",
-    label: "Antes de entrenar",
-    title: "Tu semana ya está ordenada.",
-    description:
-      "Define el ciclo, elige tus días y deja cada rutina preparada antes de llegar al gimnasio.",
-    details: ["Ciclo activo", "Días de entrenamiento", "Rutina por sesión"],
+    Icon: LockIcon,
+    title: "Fotos privadas por defecto",
+    text: "Tus fotos de progreso son sólo tuyas. Tu coach ve únicamente las que eliges enviarle, en el orden que tú decides.",
   },
   {
-    number: "02",
-    label: "Durante la sesión",
-    title: "Registra sin salir del entrenamiento.",
-    description:
-      "Anota series, repeticiones y cargas ejercicio por ejercicio. Lo justo para entrenar con foco.",
-    details: ["Series y repeticiones", "Carga utilizada", "Estado del día"],
+    Icon: DocumentIcon,
+    title: "Documentos bajo tu control",
+    text: "Guarda exámenes, informes o recetas. Sólo tú los ves hasta que decidas compartirlos, y puedes dejar de compartirlos cuando quieras.",
   },
   {
-    number: "03",
-    label: "Al cerrar la semana",
-    title: "Mira lo que cambió de verdad.",
-    description:
-      "Compara tus resultados, revisa el ciclo completo y decide el próximo paso con información real.",
-    details: ["Comparación semanal", "Historial de ciclos", "Lectura de progreso"],
+    Icon: ConsentIcon,
+    title: "Consentimiento explícito",
+    text: "Si una evaluación pregunta por salud, lesiones, medicación o alimentación, debes aceptarlo antes de responder. Tu coach ve que lo confirmaste.",
+  },
+  {
+    Icon: PersonIcon,
+    title: "Sólo tu coach vinculado",
+    text: "Tus respuestas y tus registros son visibles sólo para el coach con el que confirmaste el vínculo, para ajustar tu plan.",
   },
 ];
 
-const connectedData = [
-  "Tu planificación semanal",
-  "Cada sesión completada",
-  "El peso y las repeticiones",
-  "Cómo llegaste a entrenar",
-  "La evolución de cada ejercicio",
-  "El resultado de todo el ciclo",
+const faqs = [
+  {
+    question: "¿Necesito un coach para usar Organizatech?",
+    answer:
+      "No. Puedes crear tu ciclo, armar tu rutina y registrar tus entrenamientos por tu cuenta. Si después entrenas con un coach, te vinculas con su código.",
+  },
+  {
+    question: "¿Hay que descargar una app?",
+    answer:
+      "No. Por ahora Organizatech funciona como página web: entras desde el navegador de tu celular, tablet o computador. Planeamos lanzar nuestra aplicación en un futuro no muy lejano.",
+  },
+  {
+    question: "¿Quién puede ver mis fotos y documentos?",
+    answer:
+      "Sólo tú. Tu coach vinculado ve únicamente lo que decides enviarle, y puedes dejar de compartir un documento cuando quieras.",
+  },
+  {
+    question: "¿Puedo guardar mi historial?",
+    answer:
+      "Sí. Cada ciclo terminado queda en tu historial con su volumen y ejercicios, y puedes descargarlo en PDF.",
+  },
+  {
+    question: "Soy coach, ¿cómo sumo a mis alumnos?",
+    answer:
+      "Registras el correo del alumno con el monto y la frecuencia de cobro. Le llega un código que vence en 7 días; cuando lo ingresa y confirma, el vínculo queda activo.",
+  },
 ];
 
-const coachBenefits = [
-  "Cada deportista con su propio historial.",
-  "Adherencia y sesiones visibles en un solo lugar.",
-  "Más contexto para conversar y ajustar el plan.",
-];
-
-export default function WebsitePreviewPage() {
+export default function HomePage() {
   return (
-    <main className={styles.site}>
+    <main className={`${styles.site} ${landingMono.variable}`}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <MobileMenu />
@@ -65,183 +95,103 @@ export default function WebsitePreviewPage() {
           </Link>
 
           <nav className={styles.navigation} aria-label="Navegación principal">
-            <a href="#producto">Producto</a>
-            <a href="#como-funciona">Cómo funciona</a>
-            <a href="#coaches">Coaches</a>
+            {navigationItems.map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}
           </nav>
 
           <Link className={styles.headerCta} href="/login">
-            Iniciar sesión <span aria-hidden="true">↗</span>
+            Iniciar sesión{" "}
+            <span className={styles.ctaIcon} aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" />
+              </svg>
+            </span>
           </Link>
         </div>
       </header>
 
-      <section className={styles.hero}>
+      <section className={`${styles.wrap} ${styles.hero}`}>
         <div className={styles.heroCopy}>
           <p className={styles.kicker}><span aria-hidden="true" /> Seguimiento de entrenamiento</p>
-          <h1>
-            Entrena con un plan.<br />
-            <em>Avanza con evidencia.</em>
-          </h1>
-          <p className={styles.heroLead}>
-            Organizatech reúne tu rutina, tus sesiones y tu progreso para que dejes de entrenar a ciegas.
+          <HeroTitle />
+          <p className={styles.lead}>
+            Tu rutina, tus sesiones y tu progreso en un solo lugar.
           </p>
-          <Link className={styles.heroCta} href="/login?mode=registro&tipo=usuario">
+          <Link className={styles.cta} href="/login?mode=registro&tipo=usuario">
             Crear mi cuenta <span aria-hidden="true">→</span>
           </Link>
-          <p className={styles.heroNote}>Tu cuenta. Tus datos. Tu progreso.</p>
+          <p className={styles.beta}><b aria-hidden="true">●</b> Por ahora somos página web · Pronto lanzaremos nuestra app</p>
         </div>
-
-        <div className={styles.productStage} id="producto" aria-label="Vista conceptual de Organizatech">
-          <div className={styles.stageHeader}>
-            <div className={styles.stageBrand}>
-              <Image src="/icon.svg" width={30} height={30} alt="" />
-              <div><span>ORGANIZATECH</span><strong>Ciclo 02 · Semana 04</strong></div>
-            </div>
-            <span className={styles.liveStatus}><i aria-hidden="true" /> EN CURSO</span>
+        <div className={styles.heroStage}>
+          <div className={`${styles.float} ${styles.floatLeft}`} aria-hidden="true">
+            <span>PESO</span><b>42,5 kg</b><span className={styles.up}>+2,5 kg sobre el último registro</span>
           </div>
-
-          <div className={styles.stageGrid}>
-            <div className={styles.todayPanel}>
-              <div className={styles.panelHeading}>
-                <div><span>HOY / VIERNES</span><h2>Torso · Fuerza</h2></div>
-                <span className={styles.sessionCount}>04 ejercicios</span>
-              </div>
-              <div className={styles.exerciseList}>
-                <div><span>01</span><p>Press banca</p><strong>4 × 8</strong></div>
-                <div><span>02</span><p>Remo con barra</p><strong>4 × 10</strong></div>
-                <div><span>03</span><p>Press militar</p><strong>3 × 10</strong></div>
-                <div><span>04</span><p>Jalón al pecho</p><strong>3 × 12</strong></div>
-              </div>
-              <div className={styles.startSession}>Iniciar entrenamiento <span aria-hidden="true">→</span></div>
-            </div>
-
-            <div className={styles.progressPanel}>
-              <span className={styles.panelLabel}>PROGRESO SEMANAL</span>
-              <div className={styles.progressValue}><strong>75</strong><span>%</span></div>
-              <div className={styles.progressLine} aria-hidden="true"><span /></div>
-              <p>3 de 4 sesiones completadas.</p>
-              <div className={styles.weekDays} aria-label="Estado de la semana">
-                <span className={styles.done}>L<i>✓</i></span>
-                <span className={styles.done}>M<i>✓</i></span>
-                <span>X<i>—</i></span>
-                <span className={styles.done}>J<i>✓</i></span>
-                <span className={styles.current}>V<i>HOY</i></span>
-              </div>
-              <div className={styles.progressReading}>
-                <span>LECTURA DE LA SEMANA</span>
-                <p>Vas a tiempo. Completa la sesión de hoy y cierra la semana según lo planificado.</p>
-              </div>
-            </div>
+          <div className={`${styles.float} ${styles.floatRight}`} aria-hidden="true">
+            <span>REPETICIONES</span><b>18 de 16</b><span className={styles.up}>Superaste el objetivo</span>
+          </div>
+          <div className={styles.heroPhone}>
+            <RegisterScreen label="Pantalla de ejemplo de Organizatech: registro de una serie de sentadilla libre con 42,5 kg, 18 de 16 repeticiones" />
           </div>
         </div>
       </section>
 
-      <section className={styles.contextBar} aria-label="Resumen de propuesta de valor">
-        <div><span>01</span><p>Un plan claro</p></div>
-        <div><span>02</span><p>Registros útiles</p></div>
-        <div><span>03</span><p>Progreso en contexto</p></div>
-      </section>
-
-      <section className={styles.workflowSection} id="como-funciona">
+      <section className={`${styles.wrap} ${styles.section}`} id="como-funciona">
         <div className={styles.sectionIntro}>
           <p className={styles.kicker}><span aria-hidden="true" /> Así funciona</p>
           <h2>Empieza con la rutina que ya haces.</h2>
-          <p>No tienes que cambiar tu forma de entrenar. Solo dejar de perder lo que ya estás haciendo.</p>
         </div>
+        <HowItWorks />
+      </section>
 
-        <div className={styles.workflowList}>
-          {workflow.map((item) => (
-            <article className={styles.workflowItem} key={item.number}>
-              <div className={styles.workflowNumber}>{item.number}</div>
-              <div className={styles.workflowCopy}>
-                <span>{item.label}</span>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </div>
-              <ul>
-                {item.details.map((detail) => <li key={detail}>{detail}</li>)}
-              </ul>
-            </article>
+      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight} ${styles.productSection}`} id="producto">
+        <div className={`${styles.sectionIntro} ${styles.center}`}>
+          <h2>Interactúa con nuestra aplicación para que te familiarices</h2>
+          <p className={styles.swipeHint}>Interactúa y desliza para ver más <span aria-hidden="true">→</span></p>
+        </div>
+        <ProductShowcase />
+      </section>
+
+      <section className={`${styles.section} ${styles.privacy}`} id="privacidad">
+        <div className={styles.wrap}>
+          <div className={styles.sectionIntro}>
+            <p className={styles.kicker}><span aria-hidden="true" /> Privacidad</p>
+            <h2>Tus datos son tuyos. Tú decides qué compartir.</h2>
+            <p>Organizatech está pensado para que tu información de salud y tus fotos no salgan de tu cuenta sin tu permiso.</p>
+          </div>
+          <div className={styles.privacyGrid}>
+            {privacyCards.map(({ Icon, title, text }) => (
+              <article className={styles.privacyCard} key={title}>
+                <span className={styles.privacyIcon}><Icon /></span>
+                <div><h3>{title}</h3><p>{text}</p></div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className={`${styles.wrap} ${styles.section} ${styles.sectionTight}`} id="preguntas">
+        <div className={`${styles.sectionIntro} ${styles.center}`}>
+          <p className={styles.kicker}><span aria-hidden="true" /> Preguntas frecuentes</p>
+          <h2>Lo que más nos preguntan.</h2>
+        </div>
+        <div className={styles.faq}>
+          {faqs.map((faq) => (
+            <details key={faq.question}>
+              <summary>{faq.question} <i aria-hidden="true">+</i></summary>
+              <p>{faq.answer}</p>
+            </details>
           ))}
         </div>
       </section>
 
-      <section className={styles.connectedSection}>
-        <div className={styles.connectedInner}>
-          <p className={styles.darkKicker}>TODO CONECTADO / SIN PLANILLAS SUELTAS</p>
-          <h2>Tu entrenamiento deja de ser una colección de números.</h2>
-          <p className={styles.connectedLead}>
-            Cada dato aparece donde hace sentido: dentro de la sesión, la semana y el ciclo al que pertenece.
-          </p>
-
-          <div className={styles.connectedList}>
-            {connectedData.map((item, index) => (
-              <div key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></div>
-            ))}
-          </div>
-
-          <div className={styles.contextStatement}>
-            <span>ANTES</span>
-            <p>“Creo que estoy avanzando.”</p>
-            <i aria-hidden="true">→</i>
-            <span>AHORA</span>
-            <p>“Sé qué cambió y por qué.”</p>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.coachSection} id="coaches">
-        <div className={styles.coachCopy}>
-          <p className={styles.kicker}><span aria-hidden="true" /> Para coaches · En preparación</p>
-          <h2>El seguimiento también debería sentirse simple.</h2>
-          <p>
-            Estamos diseñando una vista para coaches que ordena lo importante sin convertir el trabajo diario en
-            otra planilla más.
-          </p>
-          <ul>
-            {coachBenefits.map((benefit) => <li key={benefit}><span aria-hidden="true">✓</span>{benefit}</li>)}
-          </ul>
-          <Link className={styles.coachCta} href="/login?mode=registro&tipo=coach">Quiero ser coach <span aria-hidden="true">→</span></Link>
-        </div>
-
-        <div className={styles.coachPreview} id="coach-preview" aria-label="Vista conceptual para coaches">
-          <div className={styles.coachPreviewHeader}>
-            <div><span>VISTA COACH</span><strong>Deportistas</strong></div>
-            <span>12 activos</span>
-          </div>
-          <div className={styles.coachStats}>
-            <div><span>ADHERENCIA</span><strong>86%</strong></div>
-            <div><span>SESIONES / SEMANA</span><strong>38</strong></div>
-          </div>
-          <div className={styles.athletes}>
-            <div><span>AM</span><p>Alex M.<small>Semana completada</small></p><strong>4 / 4</strong></div>
-            <div><span>JV</span><p>Josefina V.<small>Entrena hoy</small></p><strong>2 / 3</strong></div>
-            <div><span>DR</span><p>Diego R.<small>Revisar progreso</small></p><strong>3 / 4</strong></div>
-          </div>
-          <p className={styles.conceptNote}>Vista conceptual · No representa una cuenta real.</p>
-        </div>
-      </section>
-
-      <section className={styles.finalCta}>
+      <section className={`${styles.wrap} ${styles.finalCta}`}>
         <p>EMPIEZA POR TU PRÓXIMA SESIÓN</p>
         <h2>Menos notas sueltas.<br />Más claridad para avanzar.</h2>
-        <Link href="/login?mode=registro&tipo=usuario">Crear mi cuenta <span aria-hidden="true">→</span></Link>
+        <Link className={styles.cta} href="/login?mode=registro&tipo=usuario">Crear mi cuenta <span aria-hidden="true">→</span></Link>
         <small>Configura tu rutina y comienza a registrar.</small>
       </section>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerBrand}>
-          <Image src="/icon.svg" width={34} height={34} alt="" />
-          <div><strong>organizatech</strong><span>Tu entrenamiento, con contexto.</span></div>
-        </div>
-        <div className={styles.footerLinks}>
-          <a href="#producto">Producto</a>
-          <a href="#como-funciona">Cómo funciona</a>
-          <a href="#coaches">Coaches</a>
-        </div>
-        <p>© {new Date().getFullYear()} Organizatech</p>
-      </footer>
+      <SiteFooter />
+      <CookieNotice />
     </main>
   );
 }

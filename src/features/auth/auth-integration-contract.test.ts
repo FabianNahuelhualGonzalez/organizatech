@@ -31,6 +31,7 @@ runCoachContractRunnerPositiveControls(coachContractRunner);
 runCoachContractRunnerMutationProbes(coachContractRunner);
 
 const landing = readSource("src/app/page.tsx");
+const landingCoachDetails = readSource("src/app/landing/coach-details.tsx");
 const loginPage = readSource("src/app/login/page.tsx");
 const authEntry = readSource("src/features/auth/components/auth-entry-client.tsx");
 const root = readSource("src/components/organizatech-app.tsx");
@@ -136,7 +137,8 @@ assert.equal(
   "El JSX debe conservar '&' literal; Next se encarga del escape HTML.",
 );
 assert.equal(landing.match(/href="\/login\?mode=registro&tipo=usuario"/g)?.length, 2);
-assert.match(landing, /className=\{styles\.coachCta\} href="\/login\?mode=registro&tipo=coach"/);
+assert.equal(landingCoachDetails.match(/href="\/login\?mode=registro&amp;tipo=coach"/g)?.length ?? 0, 0);
+assert.match(landingCoachDetails, /className=\{styles\.ctaSecondary\} href="\/login\?mode=registro&tipo=coach"/);
 
 // Entrada estable: /login permanece estática y delega searchParams a una frontera cliente con Suspense.
 assert.match(loginPage, /<Suspense fallback=\{<main className="app-shell"><AuthLoadingScreen \/><\/main>\}>/);
