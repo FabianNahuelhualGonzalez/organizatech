@@ -7,6 +7,8 @@ const menuItems = [
   { href: "#producto", label: "Producto" },
   { href: "#como-funciona", label: "Cómo funciona" },
   { href: "#coaches", label: "Coaches" },
+  { href: "#privacidad", label: "Privacidad" },
+  { href: "#preguntas", label: "Preguntas" },
 ];
 
 export function MobileMenu() {
