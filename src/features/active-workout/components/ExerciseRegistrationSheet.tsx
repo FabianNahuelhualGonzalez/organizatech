@@ -190,7 +190,7 @@ export function ExerciseRegistrationSheet({
           {videoReference ?? null}
           <div className={styles.workoutCapture} data-rows={hasTwoRows ? "2" : "1"}>
             <label className={styles.workoutWeightField}>
-              <span>KG utilizado{suggestedWeight !== null ? ` · Sugerido ${formatDecimalEs(suggestedWeight)} kg` : ""}</span>
+              <span>KG utilizado</span>
               <span className={styles.workoutWeightInput}>
                 <input
                   ref={weightInputRef}
