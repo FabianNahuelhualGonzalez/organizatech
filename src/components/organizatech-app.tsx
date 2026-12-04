@@ -35,6 +35,7 @@ import { ProfileMenuHeader } from "@/components/profile/ProfileMenuHeader";
 import { ProfileScreen } from "@/components/profile/ProfileScreen";
 import { CycleHistoryProductiveContainer } from "@/components/training/cycle-history";
 import { GuidedTrainingScreen } from "@/features/active-workout/components/GuidedTrainingScreen";
+import { useDayExerciseLastWeights } from "@/features/active-workout/hooks/useDayExerciseLastWeights";
 import { useActiveWorkoutBoundary } from "@/features/active-workout/hooks/useActiveWorkoutBoundary";
 import { useCoachWorkoutPresence } from "@/features/active-workout/hooks/use-coach-workout-presence";
 import { useActiveWorkoutDraftLifecycle } from "@/features/active-workout/hooks/useActiveWorkoutDraftLifecycle";
@@ -1885,6 +1886,12 @@ export function OrganizatechApp({
     observationUserId: supabaseUser?.id ?? null,
     captureSessionDataRequestToken,
     isSessionDataRequestCurrent,
+  });
+  const dayExerciseLastWeights = useDayExerciseLastWeights({
+    enabled: screen === "entrenamiento",
+    userId: supabaseUser?.id ?? null,
+    exerciseLineageIds: performancePrefetchLineageIds,
+    workoutStartedAt: activeWorkoutStartedAt,
   });
 
   const resetActiveWorkoutSessionState = useCallback((incomingRecoveryScope: BrowserStorageScope | null) => {
@@ -5145,6 +5152,7 @@ export function OrganizatechApp({
           routine={visibleRoutine}
           exercises={dayExercises}
           historicalSessions={calendarNormalizedTrainingSessions}
+          lastWeightByLineage={dayExerciseLastWeights}
           targetSummary={targetSummary}
           activeIndex={activeExerciseIndex}
           setActiveIndex={(index) => {
