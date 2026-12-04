@@ -31,7 +31,6 @@ section.root {
   gap: 24px;
   min-width: 0;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  background: radial-gradient(120% 420px at 50% -120px, rgba(60, 122, 255, 0.12), transparent 70%);
   color: #fff;
 }
 
@@ -1174,7 +1173,7 @@ section.root {
 
 .weekDate {
   margin: 0;
-  color: var(--dash-t2);
+  color: #fff;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
