@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import styles from "@/features/dashboard/components/dashboard.module.css";
+import { useBodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
 
 /*
  * Textos estáticos de los botones "?" del panel. Fuente de los cálculos que describen:
@@ -87,6 +88,7 @@ export function DashboardHelpButton({ topic, label }: DashboardHelpButtonProps) 
 }
 
 function DashboardHelpSheet({ topic, onClose }: { topic: DashboardHelpTopic; onClose: () => void }) {
+  useBodyScrollLock();
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);

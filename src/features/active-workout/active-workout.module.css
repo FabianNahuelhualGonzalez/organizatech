@@ -873,10 +873,12 @@
   z-index: 81;
   display: flex;
   width: min(100%, 430px);
-  max-height: 78dvh;
+  max-height: min(78dvh, calc(var(--sheet-visible-height, 100dvh) - 8px));
   min-height: 0;
   flex-direction: column;
   margin-inline: auto;
+  /* Con teclado abierto, sube la hoja hasta el borde del área visible (ver useVisualViewportInsets). */
+  margin-bottom: var(--sheet-keyboard-inset, 0px);
   overflow: hidden;
   border-top: 1px solid var(--active-workout-line-soft);
   border-radius: 26px 26px 0 0;

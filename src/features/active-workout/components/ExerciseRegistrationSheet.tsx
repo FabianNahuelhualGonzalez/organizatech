@@ -2,7 +2,6 @@
 
 import { X } from "lucide-react";
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   type CSSProperties,
@@ -11,6 +10,8 @@ import {
 } from "react";
 
 import styles from "@/features/active-workout/active-workout.module.css";
+import { useBodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
+import { useVisualViewportInsets } from "@/ui/overlays/use-visual-viewport-insets";
 import { ExerciseGoalsCard } from "@/features/active-workout/components/ExerciseGoalsCard";
 import { ExerciseLastPerformancePanel } from "@/features/active-workout/components/ExerciseLastPerformancePanel";
 import {
@@ -105,13 +106,8 @@ export function ExerciseRegistrationSheet({
     weightInputRef.current?.focus({ preventScroll: true });
   }, [exercise.id]);
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  useBodyScrollLock();
+  const viewportInsetStyle = useVisualViewportInsets();
 
   function trapDialogFocus(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
@@ -162,6 +158,7 @@ export function ExerciseRegistrationSheet({
       />
       <div
         className={styles.workoutSheet}
+        style={viewportInsetStyle}
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
