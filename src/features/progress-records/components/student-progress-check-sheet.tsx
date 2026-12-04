@@ -6,6 +6,7 @@ import { selectProgressPhoto, type SelectedProgressPhoto } from "../model/select
 import { PROGRESS_PHOTO_MAX_BYTES, type ProgressPhotoPose } from "../model/progress-records-contract";
 
 import styles from "./student-progress-photos.module.css";
+import { useBodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
 
 const POSES: readonly ProgressPhotoPose[] = ["frente", "perfil", "espalda"];
 
@@ -37,6 +38,7 @@ export function StudentProgressCheckSheet({ checkedOn, saving, creatingCheck, ha
   readonly onSlotChange: (pose: ProgressPhotoPose) => Promise<boolean>;
   readonly onSave: (photos: readonly ProgressCheckSheetPhoto[]) => void;
 }) {
+  useBodyScrollLock();
   const [slots, setSlots] = useState<Partial<Record<ProgressPhotoPose, Slot>>>({});
   const [changing, setChanging] = useState(false);
   const [showFormatHelp, setShowFormatHelp] = useState(false);

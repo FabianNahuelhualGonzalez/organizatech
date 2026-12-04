@@ -9,12 +9,15 @@ import { useEffect } from "react";
  * pantalla de fondo. Aquí se fija `body` en su posición actual (`position: fixed` + `top: -scrollY`)
  * y al cerrar se restauran los estilos previos y la posición de scroll exacta.
  *
+ * No toca `overflow`: así convive sin conflictos con los bloqueos `overflow: hidden` que algunas
+ * hojas ya aplican por su cuenta.
+ *
  * Con contador de referencias: si se abren hojas anidadas, sólo la última en cerrarse restaura.
  * No toca foco, teclado ni navegación (eso pertenece a `use-overlay-focus-management`).
  */
 let lockCount = 0;
 let savedScrollY = 0;
-let savedStyles: Partial<Record<"position" | "top" | "left" | "right" | "width" | "overflow", string>> = {};
+let savedStyles: Partial<Record<"position" | "top" | "left" | "right" | "width", string>> = {};
 
 function lockBody() {
   lockCount += 1;
@@ -27,14 +30,12 @@ function lockBody() {
     left: body.style.left,
     right: body.style.right,
     width: body.style.width,
-    overflow: body.style.overflow,
   };
   body.style.position = "fixed";
   body.style.top = `-${savedScrollY}px`;
   body.style.left = "0";
   body.style.right = "0";
   body.style.width = "100%";
-  body.style.overflow = "hidden";
 }
 
 function unlockBody() {
@@ -46,7 +47,6 @@ function unlockBody() {
   body.style.left = savedStyles.left ?? "";
   body.style.right = savedStyles.right ?? "";
   body.style.width = savedStyles.width ?? "";
-  body.style.overflow = savedStyles.overflow ?? "";
   window.scrollTo(0, savedScrollY);
 }
 
@@ -56,4 +56,10 @@ export function useBodyScrollLock(active = true) {
     lockBody();
     return unlockBody;
   }, [active]);
+}
+
+/** Variante declarativa para diálogos renderizados con un condicional: bloquea mientras está montado. */
+export function BodyScrollLock() {
+  useBodyScrollLock();
+  return null;
 }
