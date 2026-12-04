@@ -2,7 +2,7 @@
   "name": "Organizatech",
   "short_name": "Organizatech",
   "description": "Registro y análisis inteligente de progreso físico.",
-  "start_url": "/",
+  "start_url": "/login",
   "display": "standalone",
   "background_color": "#07101A",
   "theme_color": "#07101A",
