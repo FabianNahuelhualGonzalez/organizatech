@@ -9,6 +9,7 @@ import { ConsentIcon, DocumentIcon, LockIcon, PersonIcon } from "./landing/icons
 import { ProductShowcase } from "./landing/product-showcase";
 import { RegisterScreen } from "./landing/screens";
 import { SiteFooter } from "./landing/site-footer";
+import { StoredSessionRedirect } from "./landing/stored-session-redirect";
 import { MobileMenu } from "./mobile-menu";
 import styles from "./page.module.css";
 
@@ -85,6 +86,7 @@ const faqs = [
 export default function HomePage() {
   return (
     <main className={`${styles.site} ${landingMono.variable}`}>
+      <StoredSessionRedirect />
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <MobileMenu />
