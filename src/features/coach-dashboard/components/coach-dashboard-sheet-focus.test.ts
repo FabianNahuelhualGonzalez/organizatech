@@ -73,10 +73,20 @@ function setup() {
     useRef: (value: unknown) => currentHarness.useRef(value),
     useEffect: (effect: Effect["run"], dependencies?: readonly unknown[]) => currentHarness.useEffect(effect, dependencies),
   };
-  function load(path: string) {
+  // El motor delega el scroll lock del fondo en `use-body-scroll-lock`: se carga con el mismo harness y
+  // un `body`/`window` mínimos, sin alterar la semántica de foco que verifica este test.
+  const bodyStub = { style: {} as Record<string, string> };
+  const windowStub = { scrollY: 0, scrollTo: () => {} };
+  function load(path: string): Record<string, unknown> {
     const exports: Record<string, unknown> = {};
     const code = ts.transpileModule(readFileSync(resolve(path), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
-    runInNewContext(code, { exports, require: (name: string) => { assert.equal(name, "react"); return react; }, document, HTMLElement: FocusElement });
+    const requireModule = (name: string) => {
+      if (name === "@/ui/overlays/use-body-scroll-lock") return load("src/ui/overlays/use-body-scroll-lock.ts");
+      assert.equal(name, "react");
+      return react;
+    };
+    Object.assign(document, { body: bodyStub });
+    runInNewContext(code, { exports, require: requireModule, document, window: windowStub, HTMLElement: FocusElement });
     return exports;
   }
   const { useCoachOverlayBackground } = load("src/ui/coach-overlays/use-coach-overlay-background.ts") as unknown as typeof import("@/ui/coach-overlays/use-coach-overlay-background");

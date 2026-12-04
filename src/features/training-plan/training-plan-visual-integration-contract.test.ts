@@ -244,7 +244,10 @@ assert.match(overlayFocusCode, /getFocusableElements\(containerNode\)\[0\]\s*\n?
 // Focus trap en ambos sentidos.
 assert.match(overlayFocusCode, /if \(event\.key !== "Tab"\) return;/);
 assert.match(overlayFocusCode, /if \(event\.shiftKey\)/);
-// (10) Sin cierre por backdrop, sin scroll lock, sin navegacion ni efectos globales prohibidos.
+// (10) Sin cierre por backdrop, sin navegacion ni efectos globales prohibidos. El scroll lock del
+// fondo se delega en `useBodyScrollLock(isActive)` (decision de producto 2026-12-04); ni el motor ni
+// ModalShell manipulan `document.body` ni `overflow` directamente.
+assert.match(overlayFocusCode, /useBodyScrollLock\(isActive\);/, "el motor delega el scroll lock del fondo");
 assert.doesNotMatch(modalShellCode, /onClick/, "el backdrop no debe cerrar al pulsarlo");
 assert.doesNotMatch(overlayFocusCode, /onClick/);
 for (const forbidden of [/document\.body/, /dangerouslySetInnerHTML/, /overflow/, /@\/lib\/navigation\//, /@\/lib\/(?:storage|supabase|data)\//, /-repository/]) {

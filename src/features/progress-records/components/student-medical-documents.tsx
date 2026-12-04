@@ -10,6 +10,7 @@ import {
 } from "../data/student-medical-document-gateway";
 
 import styles from "./student-medical-documents.module.css";
+import { BodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
 
 const PAGE_SIZE = 50;
 const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46, 0x2d];
@@ -193,7 +194,7 @@ export function StudentMedicalDocuments() {
       </div>
       {hasMore ? <button className={styles.retry} type="button" disabled={busy} onClick={() => void loadMore()}>Ver más documentos</button> : null}
 
-      {sheetOpen ? <div className={styles.overlay}>
+      {sheetOpen ? <div className={styles.overlay}><BodyScrollLock />
         <button className={styles.scrim} type="button" aria-label="Cerrar carga" disabled={busy} onClick={closeSheet} />
         <div className={styles.sheet} role="dialog" aria-modal="true" aria-label="Subir documento" onKeyDown={(event) => handleDialogKeyDown(event, () => { if (!busy) closeSheet(); })}>
           <div className={styles.sheetHeader}><h3>Subir documento</h3><button ref={sheetCloseRef} className={styles.closeButton} type="button" aria-label="Cerrar" disabled={busy} onClick={closeSheet}>×</button></div>
@@ -208,7 +209,7 @@ export function StudentMedicalDocuments() {
         </div>
       </div> : null}
 
-      {viewer ? <div className={styles.overlay}>
+      {viewer ? <div className={styles.overlay}><BodyScrollLock />
         <div className={styles.scrim} />
         <div className={styles.viewer} role="dialog" aria-modal="true" aria-label="Documento privado" onKeyDown={(event) => handleDialogKeyDown(event, () => setViewer(null))}>
           <button ref={viewerCloseRef} className={styles.closeButton} type="button" aria-label="Cerrar" onClick={() => setViewer(null)}>×</button>

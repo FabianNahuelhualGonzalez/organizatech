@@ -20,6 +20,8 @@ import { createProgressCheckSaveGuard, type ProgressCheckSaveGuard } from "../mo
 import { StudentProgressCheckSheet, type ProgressCheckSheetPhoto } from "./student-progress-check-sheet";
 
 import styles from "./student-progress-photos.module.css";
+import { BodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
+import { useVisualViewportInsets } from "@/ui/overlays/use-visual-viewport-insets";
 
 const PAGE_SIZE = 50;
 const POSES: readonly ProgressPhotoPose[] = ["frente", "perfil", "espalda"];
@@ -91,6 +93,8 @@ export function StudentProgressPhotos() {
   const [coachAccess, setCoachAccess] = useState<StudentProgressCoachAccess | null>(null);
   const [coachAvailability, setCoachAvailability] = useState<"loading" | "linked" | "unlinked">("loading");
   const [sendSheetOpen, setSendSheetOpen] = useState(false);
+  // La hoja de envío tiene un mensaje opcional: sube sobre el teclado del celular.
+  const sendSheetInsetStyle = useVisualViewportInsets(sendSheetOpen);
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
   const [reportMessage, setReportMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -881,7 +885,7 @@ export function StudentProgressPhotos() {
       </>}
       {notice ? <p className={styles.toast} role="status">{notice}</p> : null}
       {actionError ? <p className={styles.errorToast} role="alert">{actionError}</p> : null}
-      {viewer ? <div className={styles.viewer} role="dialog" aria-modal="true" aria-label="Foto de progreso" onKeyDown={handleViewerKeyDown}>
+      {viewer ? <div className={styles.viewer} role="dialog" aria-modal="true" aria-label="Foto de progreso" onKeyDown={handleViewerKeyDown}><BodyScrollLock />
         <div className={styles.viewerPanel}>
           <button ref={viewerCloseRef} className={styles.secondary} type="button" onClick={closeViewer}>Cerrar foto</button>
           {viewerError ? <p>Tu navegador no pudo mostrar esta foto.</p> : (
@@ -901,9 +905,9 @@ export function StudentProgressPhotos() {
         }}
         onInvalidFile={() => setActionError("Formato no admitido o foto superior a 20 MB. Usa JPG, PNG o WebP.")}
         onSlotChange={changeSlot} onSave={saveNewCheck} /> : null}
-      {sendSheetOpen && coachAccess ? <div className={styles.sheetOverlay}>
+      {sendSheetOpen && coachAccess ? <div className={styles.sheetOverlay}><BodyScrollLock />
         <button className={styles.sheetScrim} type="button" aria-label="Cerrar envío" disabled={sending} onClick={() => setSendSheetOpen(false)} />
-        <div className={styles.sheet} role="dialog" aria-modal="true" aria-label="Enviar reporte al coach">
+        <div className={styles.sheet} style={sendSheetInsetStyle} data-keyboard={sendSheetInsetStyle["--sheet-keyboard-inset"] && sendSheetInsetStyle["--sheet-keyboard-inset"] !== "0px" ? "open" : undefined} role="dialog" aria-modal="true" aria-label="Enviar reporte al coach">
           <div className={styles.sheetHandle}><span /></div>
           <div className={styles.sheetHeader}><h3>Enviar reporte al coach</h3><button className={styles.sheetClose} type="button" aria-label="Cerrar" disabled={sending} onClick={() => setSendSheetOpen(false)}>×</button></div>
           <div className={styles.sheetBody}>
@@ -916,7 +920,7 @@ export function StudentProgressPhotos() {
           <div className={styles.sheetFooter}><button className={styles.sheetSave} type="button" disabled={sending} onClick={() => setConfirmSendOpen(true)}>Enviar reporte</button></div>
         </div>
       </div> : null}
-      {confirmSendOpen && coachAccess ? <div className={styles.confirmOverlay}>
+      {confirmSendOpen && coachAccess ? <div className={styles.confirmOverlay}><BodyScrollLock />
         <button className={styles.confirmScrim} type="button" aria-label="Cancelar confirmación" disabled={sending} onClick={() => setConfirmSendOpen(false)} />
         <div className={styles.confirmPanel} role="alertdialog" aria-modal="true" aria-labelledby="progress-report-confirm-title">
           <h3 id="progress-report-confirm-title">¿Estás seguro de que quieres enviar tu reporte al coach?</h3>
@@ -928,7 +932,7 @@ export function StudentProgressPhotos() {
       </div> : null}
       {deletionTarget ? <div className={styles.deletionOverlay} role="dialog" aria-modal="true"
         aria-labelledby="progress-photo-deletion-title" aria-describedby="progress-photo-deletion-description"
-        onKeyDown={handleDeletionKeyDown}>
+        onKeyDown={handleDeletionKeyDown}><BodyScrollLock />
         <div ref={deletionPanelRef} className={styles.deletionPanel} tabIndex={-1} aria-busy={busy}>
           <h4 id="progress-photo-deletion-title">Confirmar eliminación</h4>
           <p id="progress-photo-deletion-description">{deletionTarget.kind === "check"
