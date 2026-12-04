@@ -33,6 +33,7 @@ const TRAIN_UI_02_LAYOUT_ALLOWANCE = {
     // Semana 1 entrega al dashboard el timeline relativo aprobado; su wiring se verifica abajo.
     DashboardScreen: ["flexibleSchedule", "entries", "sessions", "firstName"],
     GuidedTrainingScreen: [
+      "lastWeightByLineage",
       "latestExercisePerformanceLoading",
       "latestExercisePerformanceStatus",
       "retryExerciseHistory",
