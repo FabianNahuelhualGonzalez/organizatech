@@ -19,6 +19,7 @@ import { getCoachStudentRecordGateway, type CoachStudentRecordSubject,
 import styles from "./coach-student-record.module.css";
 import { CoachCycleDetail } from "./coach-cycle-detail";
 import { CoachStudentAvatar, SharedPhotoThumbnail } from "./coach-student-images";
+import { BodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
 
 type Data = {
   readonly subject: CoachStudentRecordSubject;
@@ -302,7 +303,7 @@ export function CoachStudentRecord({ coachId, episodeId, onBack, onSendEvaluatio
               if (event.target === event.currentTarget) closeEvaluation(); }}
               onKeyDown={(event) => keepFocus(event, closeEvaluation)}>
               <div role="dialog" aria-modal="true" aria-label={`Respuesta · ${evaluation.snapshot.name}`}
-                className={styles.viewerSheet}><header><h2>{evaluation.snapshot.name}</h2>
+                className={styles.viewerSheet}><BodyScrollLock /><header><h2>{evaluation.snapshot.name}</h2>
                   <button type="button" className={styles.close} aria-label="Cerrar respuesta" autoFocus
                     onClick={closeEvaluation}>×</button></header><div className={styles.viewerBody}>
                   <CoachEvaluationDetail assignment={evaluation} onCloseDetail={closeEvaluation} /></div></div>
@@ -331,7 +332,7 @@ export function CoachStudentRecord({ coachId, episodeId, onBack, onSendEvaluatio
               onClick={() => void loadMore("photos")}>Ver más fotos</button> : null}
             {photoUrl ? <div role="dialog" aria-modal="true" aria-label={`Foto de check · ${photoLabel}`} className={styles.viewer}
               onMouseDown={(event) => { if (event.target === event.currentTarget) closePhoto(); }}
-              onKeyDown={(event) => keepFocus(event, closePhoto)}>
+              onKeyDown={(event) => keepFocus(event, closePhoto)}><BodyScrollLock />
               <div className={styles.viewerSheet}><header><h2>Foto · {photoLabel}</h2>
                 <button type="button" className={styles.close} onClick={closePhoto} autoFocus aria-label="Cerrar foto">×</button></header>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

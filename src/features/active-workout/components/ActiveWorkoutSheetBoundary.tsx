@@ -59,6 +59,11 @@ export interface ActiveWorkoutSheetBoundaryProps {
   routine: string;
   exercises: ExerciseTemplate[];
   historicalSessions: readonly TrainingSession[];
+  /**
+   * Último peso por lineage leído de todo el historial (no sólo del ciclo activo). Opcional: si falta
+   * o no trae el ejercicio, la tabla usa el cálculo local sobre `historicalSessions`.
+   */
+  lastWeightByLineage?: Readonly<Record<string, number>>;
   targetSummary: { totalWeight: number; volume: number; reps: number; exerciseCount: number };
   activeIndex: number;
   setActiveIndex: (index: number) => void;
@@ -94,6 +99,7 @@ export function ActiveWorkoutSheetBoundary({
   routine,
   exercises,
   historicalSessions,
+  lastWeightByLineage,
   activeIndex,
   setActiveIndex,
   drafts,
@@ -356,13 +362,16 @@ export function ActiveWorkoutSheetBoundary({
                 {exercises.map((exercise, index) => {
                   const isSelected = exercise.id === selectedExercise.id;
                   const isComplete = isRegistrationComplete(exercise);
-                  const historicalWeight = getLastCompletedExerciseWeight({
+                  const lineageKey = exercise.exerciseLineageId?.trim().toLowerCase() ?? "";
+                  const localHistoricalWeight = getLastCompletedExerciseWeight({
                     sessions: historicalSessions,
                     cycleId: exercise.cycleId,
                     exerciseLineageId: exercise.exerciseLineageId,
                     trainingCycleExerciseId: exercise.trainingCycleExerciseId,
                     exerciseId: exercise.id,
                   });
+                  const historicalWeight = (lineageKey ? lastWeightByLineage?.[lineageKey] : undefined)
+                    ?? localHistoricalWeight;
                   const lastWeight = isSelected && performanceStatus === "ready"
                     ? getLastRecordedWeight(latestExercisePerformance) ?? historicalWeight
                     : historicalWeight;

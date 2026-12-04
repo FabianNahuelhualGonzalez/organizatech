@@ -14,6 +14,7 @@ import { createCalendarRemindersAriaIds } from "../model/calendar-reminders-aria
 import type { CalendarDateKey, CreateCalendarReminderDto } from "../model/types";
 import styles from "../calendar-reminders.module.css";
 import { ReminderForm } from "./reminder-form";
+import { useBodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
 
 const FOCUSABLE_SELECTOR = [
   "button:not([disabled])",
@@ -51,6 +52,7 @@ export function ReminderSheet({
   readonly onClose: () => void;
   readonly onSubmit: (dto: CreateCalendarReminderDto) => Promise<boolean>;
 }) {
+  useBodyScrollLock();
   const titleId = createCalendarRemindersAriaIds(useId()).sheetTitle;
   const sheetRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
