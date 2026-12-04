@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
+import { useBodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
+
 /**
  * Motor ÚNICO de ownership, foco y teclado para overlays (P3-50B0). Extrae, sin cambios de
  * comportamiento, el algoritmo ya auditado en `ModalShell` (P3-48A y su remediación de foco) y lo
@@ -13,8 +15,11 @@ import { useEffect, useRef, type RefObject } from "react";
  * Debe existir un solo stack productivo en toda la app: este módulo. Ningún consumidor puede
  * conservar una copia local del stack, del selector de enfocables ni del listener.
  *
- * Deliberadamente NO hace: cerrar por backdrop, tocar `document.body`, aplicar scroll lock,
- * navegar, ni usar repositories/storage/Supabase.
+ * Mientras el overlay está activo delega el bloqueo del scroll de fondo en `useBodyScrollLock`
+ * (decisión de producto 2026-12-04: en iPhone el fondo no debe moverse con un overlay abierto). Este
+ * módulo no manipula estilos del documento por sí mismo.
+ *
+ * Deliberadamente NO hace: cerrar por backdrop, navegar, ni usar repositories/storage/Supabase.
  */
 
 /**
@@ -94,6 +99,7 @@ export function useOverlayFocusManagement<TElement extends HTMLElement = HTMLEle
   restoreFocusRef,
 }: UseOverlayFocusManagementInput) {
   const containerRef = useRef<TElement | null>(null);
+  useBodyScrollLock(isActive);
   const previouslyFocusedRef = useRef<Element | null>(null);
   // Identidad estable de esta instancia dentro del stack del módulo.
   const ownerRef = useRef<OverlayFocusOwner>({});

@@ -9,6 +9,7 @@ import { CoachEvaluationDetail } from "@/features/evaluations/components/coach-e
 import type { CoachReportFilters, CoachReportItem, CoachReportSummary } from "../data/coach-reports-repository";
 import type { CoachReportsState } from "../hooks/use-coach-reports";
 import styles from "./coach-reports-view.module.css";
+import { BodyScrollLock } from "@/ui/overlays/use-body-scroll-lock";
 
 type Status = "pending" | "reviewed" | "all";
 type Kind = "photos" | "medical_document" | "evaluation" | null;
@@ -170,7 +171,7 @@ export function CoachReportsView({ state, coachId, loadStudentAvatar, onBack, on
       <div className={styles.detailFoot}><p>{detail.reviewedAt ? "Revisado el " + date(detail.reviewedAt) : "Al marcarlo, el reporte quedará registrado como revisado."}</p>
         <button type="button" className={detail.reviewedAt ? styles.secondary : styles.primary} disabled={state.saving} onClick={() => void setReviewed()}>{state.saving ? "Guardando…" : detail.reviewedAt ? "Volver a pendientes" : "Marcar como revisado"}</button></div>
     </> : <div className={styles.noSelection} role="status">{state.detailPhase === "loading" ? "Abriendo reporte…" : "Selecciona un reporte"}</div>}</div>
-    {shown && viewer !== null && <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label="Visor de fotos">
+    {shown && viewer !== null && <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label="Visor de fotos"><BodyScrollLock />
       <div className={styles.lightboxHead}><div><strong>{shown.pose ?? "Foto"} · {viewer + 1} de {photos.length}</strong><p>{detail?.studentName} · {detail && date(detail.sentAt)}</p></div>
         <button ref={closeViewer} type="button" aria-label="Cerrar foto" onClick={() => { setViewer(null); photoTrigger.current?.focus(); }}><X /></button></div>
       <div className={styles.lightboxBody}><button type="button" aria-label="Foto anterior" disabled={viewer === 0} onClick={() => setViewer(viewer - 1)}>‹</button>

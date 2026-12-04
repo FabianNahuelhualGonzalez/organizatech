@@ -108,3 +108,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet[data-variant] { animation: none; } }
+
+/* Teclado del celular abierto: la hoja fija sube hasta el borde del área visible y no la supera
+   (variables de useVisualViewportInsets; sin teclado valen 0 y no cambian nada). */
+.sheet[data-variant="client-add"],
+.sheet[data-variant="client-detail"] { margin-bottom: var(--sheet-keyboard-inset, 0px); }
+.sheet[data-variant="client-add"][data-keyboard="open"],
+.sheet[data-variant="client-detail"][data-keyboard="open"] { max-height: calc(var(--sheet-visible-height, 100dvh) - 8px); }
