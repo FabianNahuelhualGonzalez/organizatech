@@ -2,10 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState, type UIEvent } from "react";
 
+import { ArrowRight } from "lucide-react";
+
 import { DashboardCoachCard } from "@/features/dashboard/components/dashboard-coach-card";
 import { DashboardDayDots } from "@/features/dashboard/components/dashboard-day-dots";
+import { DashboardHelpButton } from "@/features/dashboard/components/dashboard-help-sheet";
+import { DashboardMetricsCard } from "@/features/dashboard/components/dashboard-metrics-card";
+import { DashboardRoutineReady } from "@/features/dashboard/components/dashboard-routine-ready";
 import { DashboardTrainingCardContent } from "@/features/dashboard/components/dashboard-training-card-content";
-import { EmptyDashboard } from "@/features/dashboard/components/empty-dashboard";
+import { DashboardWelcome } from "@/features/dashboard/components/dashboard-welcome";
+import styles from "@/features/dashboard/components/dashboard.module.css";
 import { WeeklyProgressSvg } from "@/features/dashboard/components/weekly-progress-svg";
 import {
   buildDashboardCoachAnalytics,
@@ -53,9 +59,23 @@ import {
   resolveActiveCarouselIndex,
   resolveTrainingCarouselAction,
 } from "@/lib/training/training-carousel-card-presentation";
-import { MetricGrid } from "@/ui/data-display/metric-grid";
+
+const SANTIAGO_DAY_FORMATTER = new Intl.DateTimeFormat("es-CL", {
+  timeZone: "America/Santiago",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/** Sólo el primer nombre, para el saludo. Sin nombre se usa el saludo genérico. */
+function resolveGreetingName(firstName: string | null | undefined) {
+  const [name] = (firstName ?? "").trim().split(/\s+/);
+  return name ? name : undefined;
+}
 
 export interface DashboardScreenProps {
+  /** Nombre del perfil del alumno (opcional). Sólo se muestra el primer nombre. */
+  firstName?: string | null;
   exercises: ExerciseTemplate[];
   hasTrainingEntries: boolean;
   hasRoutinePlan: boolean;
@@ -76,6 +96,7 @@ export interface DashboardScreenProps {
 }
 
 export function DashboardScreen({
+  firstName,
   exercises,
   hasTrainingEntries,
   hasRoutinePlan,
@@ -97,6 +118,7 @@ export function DashboardScreen({
   const hasTodayRoutine = dayExercises.length > 0;
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const lastCarouselDay = useRef(day);
+  const programmaticScrollDay = useRef<string | null>(null);
   const [activeCarouselDay, setActiveCarouselDay] = useState(day);
   const carouselDays = useMemo(
     () => resolveDashboardCarouselDays(hasRoutinePlan, weekDays, day),
@@ -118,12 +140,22 @@ export function DashboardScreen({
   useEffect(() => {
     setActiveCarouselDay(day);
     lastCarouselDay.current = day;
+    programmaticScrollDay.current = null;
     const index = carouselDays.indexOf(day);
     const container = carouselRef.current;
     const slide = index >= 0 ? container?.children.item(index) as HTMLElement | null : null;
     const firstSlide = container?.children.item(0) as HTMLElement | null;
     if (container && slide && firstSlide) {
-      container.scrollTo({ left: slide.offsetLeft - firstSlide.offsetLeft, behavior: "smooth" });
+      const targetLeft = slide.offsetLeft - firstSlide.offsetLeft;
+      if (Math.abs(container.scrollLeft - targetLeft) < 2) return;
+      // Las flechas y los puntos cambian `day`: mientras dura el desplazamiento animado se ignoran
+      // las posiciones intermedias para no devolver el carrusel a un día anterior.
+      programmaticScrollDay.current = day;
+      container.scrollTo({ left: targetLeft, behavior: "smooth" });
+      const releaseTimer = setTimeout(() => {
+        programmaticScrollDay.current = null;
+      }, 1000);
+      return () => clearTimeout(releaseTimer);
     }
   }, [day, carouselDays]);
 
@@ -238,6 +270,10 @@ export function DashboardScreen({
     });
 
     const nextDay = carouselDays[nearestIndex] ?? activeCarouselDay;
+    if (programmaticScrollDay.current) {
+      if (nextDay === programmaticScrollDay.current) programmaticScrollDay.current = null;
+      return;
+    }
     if (nextDay !== lastCarouselDay.current) {
       lastCarouselDay.current = nextDay;
       setActiveCarouselDay(nextDay);
@@ -245,104 +281,135 @@ export function DashboardScreen({
     }
   }
 
+  const greetingName = resolveGreetingName(firstName);
+  const getDayLabel = (item: string) => (flexibleSchedule ? flexibleRoutineLabel(item) : item);
+
   if (cardVisibility.emptyState === "no-plan") {
-    return <EmptyDashboard startRegistration={startRegistration} />;
-  }
-
-  if (cardVisibility.emptyState === "no-entries") {
     return (
-      <section className="screen">
-        <div className="card wide dashboard-empty-progress">
-          <p className="eyebrow">Rutina creada</p>
-          <h3>Aún no registras progreso</h3>
-          <p>{flexibleSchedule ? "Ya tienes tus rutinas listas. Elige una para entrenar hoy y registra tus series." : "Ya tienes tu planificación lista. Para comenzar a medir avances, inicia el entrenamiento del día y registra tus series."}</p>
-          {cardVisibility.showEmptyRoutineAction ? (
-            <button className="button dashboard-routine-button" onClick={goToRoutine}>
-              Ir a rutina de entrenamiento
-            </button>
-          ) : null}
-        </div>
-        <div className="card wide dashboard-training-card" data-section="training-carousel">
-          <div className="dashboard-training-carousel" ref={carouselRef} onScroll={handleTrainingCarouselScroll}>
-            {carouselDays.map((item) => {
-              const itemData = getDashboardDayData(item);
-              const itemModel = buildDashboardTrainingCardModel(itemData);
-
-              return (
-                <article className="dashboard-training-slide" key={item}>
-                  {itemData.hasRoutine ? (
-                    <DashboardTrainingCardContent model={itemModel} />
-                  ) : (
-                    <p className="eyebrow">No hay rutina registrada para {flexibleSchedule ? flexibleRoutineLabel(item) : item}. Puedes agregarla desde Registro de entrenamiento.</p>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-          <DashboardDayDots day={activeCarouselDay} weekDays={carouselDays} />
-        </div>
+      <section className={`screen ${styles.root}`}>
+        <DashboardWelcome firstName={greetingName} startRegistration={startRegistration} />
       </section>
     );
   }
 
+  if (cardVisibility.emptyState === "no-entries") {
+    // "Tu semana": sólo días de la rutina con ejercicios (weekDays + getDashboardDayData).
+    const routineDays = weekDays
+      .map((item) => {
+        const itemData = getDashboardDayData(item);
+        return {
+          day: item,
+          label: getDayLabel(item),
+          routineName: itemData.exercises[0]?.routine ?? "",
+          exercises: itemData.exercises,
+        };
+      })
+      .filter((item) => item.exercises.length > 0);
+    const selectedDayData = getDashboardDayData(day);
+
+    return (
+      <section className={`screen ${styles.root}`}>
+        <DashboardRoutineReady
+          firstName={greetingName}
+          days={routineDays}
+          activeDay={day}
+          activeDayLabel={getDayLabel(day)}
+          activeDayExercises={selectedDayData.exercises}
+          activeDayRoutineName={selectedDayData.exercises[0]?.routine ?? ""}
+          switchDay={switchDay}
+          startAction={cardVisibility.showEmptyRoutineAction ? (
+            <button type="button" className={`${styles.primaryButton} ${styles.todayButton}`} onClick={goToRoutine}>
+              Empezar entrenamiento de {flexibleSchedule ? getDayLabel(day) : getDayLabel(day).toLowerCase()} <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          ) : null}
+        />
+      </section>
+    );
+  }
+
+  const weekDateLabel = SANTIAGO_DAY_FORMATTER.format(new Date());
+  const isProgressAhead = weeklyEquivalentProgress.differenceValue > 0;
+  const progressToneClass = weeklyEquivalentProgress.differenceValue > 0
+    ? styles.diffUp
+    : weeklyEquivalentProgress.differenceValue < 0
+      ? styles.diffDown
+      : styles.diffFlat;
+
   return (
-    <section className="screen">
-      <MetricGrid summary={summary} />
-      <div className="card wide dashboard-progress-card" data-section="weekly-progress">
-        <div className="weekly-progress-summary">
-          <div className="weekly-progress-value-block">
-            <p className="small-label">Progreso semanal</p>
+    <section className={`screen ${styles.root}`}>
+      <p className={`${styles.weekDate} ${styles.num}`}>Semana {currentWeek} · {weekDateLabel}</p>
+      <DashboardMetricsCard summary={summary} currentWeek={currentWeek} />
+      <div className={styles.dataLayout}>
+        <div className={styles.dataColumn}>
+          <section className={styles.card} data-section="weekly-progress" aria-labelledby="dashboard-progress-title">
+            <div className={styles.cardHeader}>
+              <div>
+                <h3 id="dashboard-progress-title">Progreso semanal</h3>
+                <p>Volumen acumulado día a día, contra el mismo punto de la semana anterior.</p>
+              </div>
+              <DashboardHelpButton topic="weekly-progress" label="¿Qué medimos en el progreso semanal?" />
+            </div>
             {weeklyEquivalentProgress.status === "ready" ? (
-              <div className="weekly-progress-comparison-list">
-                <span>Volumen {weeklyEquivalentProgress.referenceLabel.toLowerCase()}: <strong>{weeklyEquivalentProgress.previousVolumeLabel}</strong></span>
-                <span>Volumen {weeklyEquivalentProgress.currentLabel.toLowerCase()}: <strong>{weeklyEquivalentProgress.currentVolumeLabel}</strong></span>
-                <span className={`weekly-progress-difference ${weeklyEquivalentProgress.tone}`}>
-                  Diferencia de volumen: <strong>{weeklyEquivalentProgress.primaryLabel}</strong>
-                </span>
-                <small className={`weekly-progress-trend-pill ${weeklyEquivalentProgress.tone}`}>{buildWeeklyProgressTrendLabel(weeklyEquivalentProgress)}</small>
+              <div className={styles.progressBoxes}>
+                <div className={styles.progressBox}>
+                  <span className={styles.label}>{weeklyEquivalentProgress.referenceLabel}</span>
+                  <b className={styles.num}>{weeklyEquivalentProgress.previousVolumeLabel}</b>
+                </div>
+                <div className={styles.progressBox}>
+                  <span className={styles.label}>{weeklyEquivalentProgress.currentLabel}</span>
+                  <b className={styles.num}>{weeklyEquivalentProgress.currentVolumeLabel}</b>
+                </div>
+                <div className={`${styles.progressBox} ${styles.progressDiff} ${progressToneClass}`}>
+                  <span className={styles.label}>Diferencia</span>
+                  <div className={styles.progressDiffRow}>
+                    <b className={styles.num}>{weeklyEquivalentProgress.primaryLabel}</b>
+                    <span className={`${styles.chip} ${isProgressAhead ? styles.chipOk : styles.chipMuted}`}>
+                      {isProgressAhead ? "✓ " : ""}{buildWeeklyProgressTrendLabel(weeklyEquivalentProgress)}
+                    </span>
+                  </div>
+                </div>
               </div>
             ) : (
-              <strong className={weeklyEquivalentProgress.tone}>{weeklyEquivalentProgress.primaryLabel}</strong>
+              <div className={styles.progressEmpty}>
+                <b className={styles.num}>{weeklyEquivalentProgress.primaryLabel}</b>
+                <span>{weeklyEquivalentProgress.detailLabel}</span>
+                <small>Completa esta semana para crear tu primera referencia</small>
+              </div>
             )}
-          </div>
-          {weeklyEquivalentProgress.status !== "ready" ? (
-            <div className="weekly-progress-empty-copy">
-              <span>{weeklyEquivalentProgress.detailLabel}</span>
-              <small>Completa esta semana para crear tu primera referencia</small>
-            </div>
-          ) : null}
-        </div>
-        <WeeklyProgressSvg progress={weeklyEquivalentProgress} />
-      </div>
-      <div className={`card wide dashboard-training-card ${activeDayData.status}`} data-section="training-carousel">
-        <div className="dashboard-training-carousel" ref={carouselRef} onScroll={handleTrainingCarouselScroll}>
-          {carouselDays.map((item) => {
-            const itemData = getDashboardDayData(item);
-            const itemModel = buildDashboardTrainingCardModel(itemData);
+            <WeeklyProgressSvg progress={weeklyEquivalentProgress} />
+          </section>
+          <section className={`${styles.card} ${styles.trainingCard} ${styles[`trainingCard_${activeDayData.status}`] ?? ""}`} data-section="training-carousel" aria-label="Entrenamientos de la semana">
+            <div className={styles.trainingCarousel} ref={carouselRef} onScroll={handleTrainingCarouselScroll}>
+              {carouselDays.map((item) => {
+                const itemData = getDashboardDayData(item);
+                const itemModel = buildDashboardTrainingCardModel(itemData);
 
-            return (
-              <article className="dashboard-training-slide" key={item}>
-                {itemData.hasRoutine ? (
-                  <DashboardTrainingCardContent model={itemModel} />
-                ) : (
-                  <p className="eyebrow">No hay rutina registrada para {flexibleSchedule ? flexibleRoutineLabel(item) : item}. Puedes agregarla desde Registro de entrenamiento.</p>
-                )}
-              </article>
-            );
-          })}
+                return (
+                  <article className={styles.trainingSlide} key={item}>
+                    {itemData.hasRoutine ? (
+                      <DashboardTrainingCardContent model={itemModel} />
+                    ) : (
+                      <p className={styles.mutedText}>No hay rutina registrada para {getDayLabel(item)}. Puedes agregarla desde Registro de entrenamiento.</p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+            {cardVisibility.showTrainingCardAction ? (
+              <button
+                type="button"
+                className={activeDayAction.action === "summary" ? styles.summaryButton : styles.primaryButton}
+                onClick={() => activeDayAction.action === "summary" ? viewSummary(activeDayData.day) : goToRoutine()}
+              >
+                {activeDayAction.label} <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+            ) : null}
+            <DashboardDayDots day={activeCarouselDay} weekDays={carouselDays} getDayLabel={getDayLabel} onSelectDay={switchDay} />
+          </section>
         </div>
-        {cardVisibility.showTrainingCardAction ? (
-          <button
-            className={`button secondary dashboard-routine-button ${activeDayData.status}`}
-            onClick={() => activeDayAction.action === "summary" ? viewSummary(activeDayData.day) : goToRoutine()}
-          >
-            {activeDayAction.label}
-          </button>
-        ) : null}
-        <DashboardDayDots day={activeCarouselDay} weekDays={carouselDays} />
-      </div>
-      <div data-section="coach">
-        <DashboardCoachCard feedback={displayedCoachFeedback} analytics={analytics} visualStatus={coachVisualStatus} />
+        <div className={styles.coachColumn} data-section="coach">
+          <DashboardCoachCard feedback={displayedCoachFeedback} analytics={analytics} visualStatus={coachVisualStatus} />
+        </div>
       </div>
     </section>
   );

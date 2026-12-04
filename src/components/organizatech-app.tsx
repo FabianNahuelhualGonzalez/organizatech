@@ -5040,6 +5040,7 @@ export function OrganizatechApp({
             currentWeek={currentWeek}
             entries={progressEntries}
             sessions={progressSessions}
+            firstName={profilePersonalData?.firstName}
             startRegistration={() => navigateTo("registro-entrenamiento")}
             goToRoutine={() => openRoutineDay(dashboardDay)}
             viewSummary={(selectedDay) => {
