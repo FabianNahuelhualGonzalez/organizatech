@@ -1184,74 +1184,264 @@
   outline: none;
 }
 
-.workoutTechniqueCapture {
-  display: grid;
-  gap: 6px;
-}
-
-.workoutTechniqueRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px 60px;
-  align-items: center;
-  gap: 6px;
-}
-
-.workoutTechniqueRow[data-heading="true"] {
-  color: var(--active-workout-text-tertiary);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 14px;
-}
-
-.workoutTechniqueSet {
-  display: grid;
-  min-width: 0;
-  gap: 6px;
-  margin: 0;
-  border: 1px solid var(--active-workout-line-soft);
-  border-radius: 11px;
-  padding: 8px;
-  transition: border-color 180ms ease, background-color 180ms ease;
-}
-
-.workoutTechniqueSet[data-filled="true"] {
-  border-color: rgba(74, 222, 128, 0.5);
-  background: rgba(74, 222, 128, 0.06);
-}
-
-.workoutTechniqueTarget {
+.workoutSheetMain,
+.workoutSheetAside {
   display: flex;
   min-width: 0;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.workoutSheetMain > *,
+.workoutSheetAside > * {
+  flex: none;
+}
+
+.workoutTechniqueCapture {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.workoutTechniqueSets {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+/* Guía del método: plegable, siempre cerrada al abrir la hoja. */
+.methodGuide {
+  overflow: hidden;
+  border: 1px solid rgba(143, 178, 255, 0.35);
+  border-radius: 16px;
+  background: rgba(60, 122, 255, 0.06);
+}
+
+.methodGuideToggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  color: #fff;
+  background: none;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.methodGuideIcon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border: 1px solid rgba(143, 178, 255, 0.6);
+  border-radius: 50%;
+  color: var(--active-workout-accent-soft);
   font-size: 12px;
 }
 
+.methodGuideChevron {
+  margin-left: auto;
+  color: var(--active-workout-text-tertiary);
+  transition: transform 200ms ease;
+}
+
+.methodGuide[data-open="true"] .methodGuideChevron {
+  transform: rotate(180deg);
+}
+
+.methodGuideBody {
+  display: grid;
+  gap: 10px;
+  padding: 4px 14px 14px;
+}
+
+.methodGuideChart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.methodGuideSteps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  padding-left: 20px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.methodGuideSteps li::marker {
+  color: var(--active-workout-accent-soft);
+  font-weight: 700;
+}
+
+.methodGuideLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  color: var(--active-workout-text-tertiary);
+  font-size: 10.5px;
+}
+
+.methodGuideLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.methodGuideLegend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.methodGuideLegend i[data-kind="current"] {
+  background: var(--active-workout-accent);
+}
+
+.methodGuideLegend i[data-kind="done"] {
+  background: rgba(74, 222, 128, 0.7);
+}
+
+.methodGuideLegend i[data-kind="drop"] {
+  background: rgba(251, 191, 36, 0.6);
+}
+
+/* Series con técnica: hecha (verde), actual (azul) y pendiente. */
+.workoutTechniqueSection {
+  margin: 4px 0 0;
+  color: var(--active-workout-text-tertiary);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.workoutTechniqueSection[data-tone="drop"] {
+  color: var(--active-workout-pending);
+}
+
+.workoutTechniqueSet {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--active-workout-line-soft);
+  border-radius: 14px;
+  padding: 0;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.workoutTechniqueSet[data-state="done"],
+.workoutDropBlock[data-state="done"] {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(74, 222, 128, 0.05);
+}
+
+.workoutTechniqueSet[data-state="current"],
+.workoutDropBlock[data-state="current"] {
+  border-color: var(--active-workout-accent);
+  background: rgba(60, 122, 255, 0.06);
+}
+
+.workoutTechniqueSetRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+}
+
+.workoutTechniqueTarget {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+  color: var(--active-workout-text-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .workoutTechniqueTarget strong {
-  flex: none;
   color: #fff;
   font-weight: 700;
 }
 
-.workoutTechniqueTarget span {
-  overflow: hidden;
-  color: var(--active-workout-text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.workoutTechniqueNotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.workoutTechniqueState {
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.workoutTechniqueState[data-tone="done"] {
+  color: var(--active-workout-success);
+}
+
+.workoutTechniqueState[data-tone="current"] {
+  color: var(--active-workout-accent-soft);
+}
+
+.workoutTechniqueInputs {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.workoutTechniqueField {
+  position: relative;
+  display: block;
+  width: 64px;
+}
+
+.workoutTechniqueField > small {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  color: var(--active-workout-text-tertiary);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  text-align: center;
 }
 
 .workoutTechniqueInput {
   width: 100%;
   min-width: 0;
-  height: 40px;
+  height: 44px;
   border: 1px solid var(--active-workout-line);
-  border-radius: 9px;
+  border-radius: 11px;
   color: #fff;
   background: transparent;
-  padding: 0 6px;
+  padding: 12px 4px 0;
   font-size: 16px;
   font-weight: 700;
   text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.workoutTechniqueInput::-webkit-outer-spin-button,
+.workoutTechniqueInput::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.workoutTechniqueInput::placeholder {
+  color: rgba(255, 255, 255, 0.28);
+  font-weight: 600;
 }
 
 .workoutTechniqueInput:focus {
@@ -1260,30 +1450,195 @@
   outline-offset: 1px;
 }
 
-.workoutTechniqueDrop {
-  margin-left: 12px;
-  border-left: 2px solid var(--active-workout-line);
-  padding-left: 8px;
+/* Drop set: la serie final es un solo bloque con pasos sin descanso. */
+.workoutDropBlock {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 16px;
+  background: rgba(251, 191, 36, 0.04);
+  padding: 10px;
+  transition: border-color 180ms ease, background-color 180ms ease;
 }
 
-.workoutTechniqueDrop[data-filled="true"] {
-  border-left-color: var(--active-workout-success);
-}
-
-.workoutTechniqueFailure {
+.workoutDropBlockHeader {
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.workoutDropBlockHeader > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.workoutDropBlockHeader strong {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.workoutDropBlockHeader > div > span {
+  color: var(--active-workout-text-tertiary);
+  font-size: 11px;
+}
+
+.workoutDropBlockTotal {
+  flex: none;
+  border: 1px solid var(--active-workout-line-soft);
+  border-radius: 14px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.workoutDropSteps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workoutDropStep {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
-  color: var(--active-workout-text-secondary);
-  font-size: 12px;
+  border: 1px solid var(--active-workout-line-soft);
+  border-radius: 12px;
+  background: var(--active-workout-sheet);
+  padding: 6px 8px;
 }
 
-.workoutTechniqueFailure input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--active-workout-accent);
+.workoutDropStep[data-state="current"] {
+  border-color: var(--active-workout-accent);
+  box-shadow: 0 0 0 3px rgba(60, 122, 255, 0.15);
+}
+
+.workoutDropStep[data-state="done"] {
+  border-color: rgba(74, 222, 128, 0.5);
+}
+
+.workoutDropStepNumber {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--active-workout-text-secondary);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.workoutDropStep[data-state="current"] .workoutDropStepNumber {
+  color: #fff;
+  background: var(--active-workout-accent);
+}
+
+.workoutDropStep[data-state="done"] .workoutDropStepNumber {
+  color: var(--active-workout-success);
+  background: rgba(74, 222, 128, 0.18);
+}
+
+.workoutDropStepLabel {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.workoutDropStepLabel strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.workoutDropStepLabel span {
+  color: var(--active-workout-text-tertiary);
+  font-size: 10.5px;
+}
+
+.workoutDropStep .workoutTechniqueField {
+  width: 58px;
+}
+
+.workoutDropStep .workoutTechniqueInput {
+  height: 42px;
+  font-size: 15px;
+  padding-top: 11px;
+}
+
+/* Lo anotado frente al plan: verde si supera el objetivo, ámbar si queda bajo. */
+.workoutPlanFeedback {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.workoutPlanFeedback [data-tone="above"] {
+  color: var(--active-workout-success);
+}
+
+.workoutPlanFeedback [data-tone="below"] {
+  color: var(--active-workout-pending);
+}
+
+.workoutDropLink {
+  position: relative;
+  display: flex;
+  height: 24px;
+  align-items: center;
+  padding-left: 20px;
+}
+
+.workoutDropLink::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20px;
+  width: 2px;
+  background: rgba(251, 191, 36, 0.5);
+  content: "";
+}
+
+.workoutDropLink span {
+  margin-left: 14px;
+  color: var(--active-workout-pending);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+@container active-workout-sheet (max-width: 370px) {
+  .workoutTechniqueSetRow {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .workoutTechniqueField {
+    width: 56px;
+  }
+
+  .workoutDropBlock {
+    padding: 8px;
+  }
+
+  .workoutDropStep {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .workoutDropStepNumber {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+
+  .workoutDropStep .workoutTechniqueField {
+    width: 52px;
+  }
 }
 
 .sheetGoals {
@@ -1642,6 +1997,47 @@
   }
 }
 
+/* Tablet: ventana centrada de 680 px. Desktop: 1000 px en dos columnas. */
+@media (min-width: 700px) {
+  .workoutSheet {
+    top: 50%;
+    bottom: auto;
+    width: min(680px, calc(100% - 48px));
+    max-height: min(calc(100dvh - 64px), 900px);
+    margin-bottom: 0;
+    border: 1px solid var(--active-workout-line-soft);
+    border-radius: 24px;
+    transform: translateY(-50%);
+    animation: activeWorkoutFade 180ms ease-out;
+  }
+
+  .workoutSheetGrip {
+    display: none;
+  }
+
+  .workoutSheetHeader {
+    padding-top: 18px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .workoutSheet {
+    width: min(1000px, calc(100% - 80px));
+  }
+
+  .workoutSheetBody {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 22px;
+  }
+
+  .workoutSheetAside {
+    position: sticky;
+    top: 0;
+  }
+}
+
 @keyframes activeWorkoutFade {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -1670,7 +2066,10 @@
   .sheetHistorySkeletonRow span,
   .sheetObservationLoading > span:last-child,
   .sheetGoalsTrack span,
-  .workoutSeriesInput {
+  .workoutSeriesInput,
+  .workoutTechniqueSet,
+  .workoutDropBlock,
+  .methodGuideChevron {
     animation: none;
     scroll-behavior: auto;
     transition: none;
