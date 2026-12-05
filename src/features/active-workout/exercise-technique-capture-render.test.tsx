@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { ExerciseTemplate } from "@/lib/progress/types";
-import type { AdvancedWorkoutExerciseCapture } from "@/lib/training/advanced-workout-execution-contract";
+import type { AdvancedWorkoutCaptureSet, AdvancedWorkoutExerciseCapture } from "@/lib/training/advanced-workout-execution-contract";
 import { buildExerciseLastObservationPresentation } from "@/lib/training/exercise-last-observation-presentation";
 import { buildExerciseLastPerformancePresentation } from "@/lib/training/exercise-last-performance-presentation";
 
@@ -113,17 +113,25 @@ test("la hoja muestra cada serie con su objetivo, drops, fallo y total con drops
   const markup = render({ technique: "drop_set", capture });
   for (const copy of [
     "Drop set · 2 series",
-    "Serie · objetivo",
-    "80 kg × 8",
-    "↓ Drop 1 · 60 × 6",
+    "S1 · Drop set",
+    "Una sola serie larga: sin descanso entre pasos",
+    "15 reps",
+    "Bajada 1",
+    "60 kg · Objetivo 6 reps",
+    "↓ sin descanso · baja a 60 kg",
     "40 kg · al fallo",
-    "Llegué al fallo",
+    "Serie actual",
+    "¿Cómo se hace un drop set?",
     "de 22 repeticiones",
     "PESO MÁX.",
     "Completa las series",
   ]) assert.ok(markup.includes(copy), `falta: ${copy}`);
   assert.match(markup, /<strong>15<\/strong>/);
-  assert.match(markup, /aria-label="KG del drop 1 de la serie 1"/);
+  assert.match(markup, /aria-label="KG de la bajada 1 de la serie 1"/);
+  assert.match(markup, />KG</);
+  assert.match(markup, />REPS</);
+  assert.doesNotMatch(markup, /Llegué al fallo|type="checkbox"/, "el fallo se completa anotando kg y reps");
+  assert.doesNotMatch(markup, /role="img"/, "la guía del método inicia cerrada");
   assert.doesNotMatch(markup, /Repeticiones por serie/, "la grilla lineal no se mezcla con la captura por serie");
 });
 
@@ -132,7 +140,7 @@ test("un ejercicio lineal conserva la captura histórica sin cambios", () => {
   assert.ok(markup.includes("Objetivo 2 × 8 × 80 kg"));
   assert.ok(markup.includes("Repeticiones por serie"));
   assert.ok(markup.includes(">PESO<"));
-  assert.doesNotMatch(markup, /Serie · objetivo|Llegué al fallo/);
+  assert.doesNotMatch(markup, /Llegué al fallo|¿Cómo se hace|Serie actual/);
 });
 
 test("el registro de la semana pasada muestra series, drops, fallo y total con drops", () => {
@@ -177,4 +185,71 @@ test("la tabla Serie | Plan | Último intercala drops y marca el fallo alcanzado
     assert.ok(markup.includes(copy), `falta: ${copy}`);
   }
   assert.match(markup, /data-kind="drop"/);
+});
+
+const pyramidCapture: AdvancedWorkoutCaptureSet[] = [
+  { id: "p1", targetKg: 20, targetReps: 10, toFailure: false, kg: "20", reps: "10", completed: true, reachedFailure: false, drops: [] },
+  { id: "p2", targetKg: 22, targetReps: 8, toFailure: false, kg: "", reps: "", completed: false, reachedFailure: false, drops: [] },
+  { id: "p3", targetKg: 24.5, targetReps: 6, toFailure: false, kg: "", reps: "", completed: false, reachedFailure: false, drops: [] },
+];
+
+test("la pirámide marca serie hecha y actual, sin etiqueta de diferencia entre series", () => {
+  const markup = render({ technique: "ascending", capture: { ...capture, sets: pyramidCapture } });
+  for (const copy of [
+    "Pirámide ascendente · 3 series",
+    "¿Cómo se hace una pirámide ascendente?",
+    "✓ Realizado",
+    "Serie actual",
+    'placeholder="24,5"',
+    'placeholder="6"',
+  ]) assert.ok(markup.includes(copy), `falta: ${copy}`);
+  assert.match(markup, /data-state="done"[\s\S]*data-state="current"[\s\S]*data-state="pending"/);
+  assert.doesNotMatch(markup, /Series normales|Serie final/);
+  assert.doesNotMatch(markup, /[↑↓] [+−]/);
+});
+
+test("el drop set separa series normales de la serie final", () => {
+  const sets: AdvancedWorkoutCaptureSet[] = [
+    { ...pyramidCapture[0], id: "n1", targetKg: 20 },
+    {
+      id: "f1", targetKg: 20, targetReps: 10, toFailure: true, kg: "20", reps: "9", completed: true, reachedFailure: false,
+      drops: [
+        { id: "b1", targetKg: 16, targetReps: 8, kg: "16", reps: "8", completed: true },
+        { id: "b2", targetKg: 12.5, targetReps: 8, kg: "12,5", reps: "", completed: false },
+      ],
+    },
+  ];
+  const markup = render({ technique: "drop_set", capture: { ...capture, sets } });
+  for (const copy of [
+    "Series normales",
+    "Serie final",
+    "Al fallo",
+    "20 kg · Haz todas las que puedas",
+    "Bajada 2",
+    "↓ sin descanso · baja a 12,5 kg",
+    'value="12,5"',
+    "17 reps",
+  ]) assert.ok(markup.includes(copy), `falta: ${copy}`);
+});
+
+
+test("cada serie y bajada compara lo anotado con su plan: verde sobre, ámbar bajo", () => {
+  const sets: AdvancedWorkoutCaptureSet[] = [
+    { id: "q1", targetKg: 20, targetReps: 10, toFailure: false, kg: "23", reps: "", completed: false, reachedFailure: false, drops: [] },
+    { id: "q2", targetKg: 22, targetReps: 8, toFailure: false, kg: "22", reps: "6", completed: true, reachedFailure: false, drops: [] },
+    {
+      id: "q3", targetKg: 20, targetReps: 10, toFailure: true, kg: "18", reps: "12", completed: true, reachedFailure: false,
+      drops: [{ id: "q3d", targetKg: 12.5, targetReps: 8, kg: "12,5", reps: "9", completed: true }],
+    },
+    { id: "q4", targetKg: 24, targetReps: 6, toFailure: false, kg: "24", reps: "6", completed: true, reachedFailure: false, drops: [] },
+  ];
+  const markup = render({ technique: "ascending", capture: { ...capture, sets } });
+  for (const [copy, tone] of [
+    ["+3 kg sobre el plan", "above"],
+    ["2 reps menos", "below"],
+    ["−2 kg bajo el plan", "below"],
+    ["1 rep más", "above"],
+  ] as const) assert.ok(markup.includes(`data-tone="${tone}">${copy}<`), `falta: ${copy} (${tone})`);
+  assert.doesNotMatch(markup, /12 reps|reps más<\/span>[\s\S]*Al fallo/, "al fallo no compara reps");
+  assert.doesNotMatch(markup, /0 kg (sobre|bajo)|0 reps/, "igual al plan no muestra diferencia");
 });

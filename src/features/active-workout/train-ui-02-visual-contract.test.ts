@@ -354,12 +354,12 @@ test("diálogo, scrim, scroll y responsive no permiten salida de foco ni recorte
   assert.match(stylesSource, /@container active-workout-sheet \(max-width: 359px\)/);
 });
 
-test("anchos deterministas: rutina 320/393 compacta; hoja 320 compacta; 430/768 normales", () => {
+test("anchos deterministas: rutina 320/393 compacta; hoja 320 compacta; 430 normal; 768 ventana centrada", () => {
   const cases = [
     { viewport: 320, routineCompact: true, sheetCompact: true, routineWidth: 288, sheetWidth: 320 },
     { viewport: 393, routineCompact: true, sheetCompact: false, routineWidth: 353.7, sheetWidth: 393 },
     { viewport: 430, routineCompact: false, sheetCompact: false, routineWidth: 387, sheetWidth: 430 },
-    { viewport: 768, routineCompact: false, sheetCompact: false, routineWidth: 430, sheetWidth: 430 },
+    { viewport: 768, routineCompact: false, sheetCompact: false, routineWidth: 430, sheetWidth: 680 },
   ];
 
   for (const item of cases) {
@@ -367,7 +367,7 @@ test("anchos deterministas: rutina 320/393 compacta; hoja 320 compacta; 430/768 
     const contentInlinePadding = Math.min(24, Math.max(16, item.viewport * 0.05));
     const availableWidth = shellWidth - contentInlinePadding * 2;
     const routineWidth = Math.min(availableWidth, 430);
-    const sheetWidth = Math.min(item.viewport, 430);
+    const sheetWidth = item.viewport >= 700 ? Math.min(680, item.viewport - 48) : Math.min(item.viewport, 430);
     assert.equal(routineWidth <= 359, item.routineCompact);
     assert.equal(sheetWidth <= 359, item.sheetCompact);
     assert.ok(Math.abs(routineWidth - item.routineWidth) < 0.001);
@@ -376,6 +376,8 @@ test("anchos deterministas: rutina 320/393 compacta; hoja 320 compacta; 430/768 
   assert.match(stylesSource, /--active-workout-plan-grid: minmax\(0, 1fr\) 40px 38px 60px/);
   assert.match(stylesSource, /--active-workout-table-heading: 12px/);
   assert.match(stylesSource, /width: min\(100%, 430px\)/);
+  assert.match(stylesSource, /@media \(min-width: 700px\) \{\s*\.workoutSheet \{[\s\S]*?width: min\(680px, calc\(100% - 48px\)\);/);
+  assert.match(stylesSource, /@media \(min-width: 1100px\) \{\s*\.workoutSheet \{\s*width: min\(1000px, calc\(100% - 80px\)\);/);
   assert.doesNotMatch(stylesSource, /overflow-x:\s*(?:auto|scroll)/);
 });
 

@@ -78,7 +78,7 @@ test("la captura por serie se monta sólo para técnicas y proyecta al registro 
   assert.match(boundary, /techniqueCapture=\{activeAdvancedExercise\?\.capture/);
   assert.match(sheet, /\{capture \? \(\s*<div className=\{styles\.workoutTechniqueCapture\}>/);
   assert.match(sheet, /capture\.updateValue\(set\.id, drop\.id, \{ reps: event\.target\.value \}\)/);
-  assert.match(sheet, />\s*Llegué al fallo\s*</);
+  assert.doesNotMatch(sheet, /Llegué al fallo|reachedFailure/);
   assert.doesNotMatch(sharedContract, /renderRegistrationFields/);
 });
 
