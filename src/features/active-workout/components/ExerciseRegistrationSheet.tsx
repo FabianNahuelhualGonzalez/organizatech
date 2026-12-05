@@ -27,7 +27,7 @@ import {
   type ActiveWorkoutSheetPanel,
 } from "@/features/active-workout/model/active-workout-sheet";
 import type { ActiveWorkoutHistoryPublicationStatus } from "@/features/active-workout/model/active-workout-history-prefetch-controller";
-import { formatDecimalEs } from "@/lib/progress/weight-format";
+import { formatDecimalEs, parseDecimalWeightInput } from "@/lib/progress/weight-format";
 import type { ExerciseTemplate } from "@/lib/progress/types";
 import type {
   AdvancedWorkoutCaptureSet,
@@ -98,6 +98,57 @@ function buildDropSetSections(technique: AdvancedWorkoutTechnique | null, sets: 
     tone: "drop",
   });
   return sections;
+}
+
+type PlanFeedbackTone = "above" | "below";
+
+/**
+ * Compara lo anotado con el objetivo de la misma serie o bajada: "+3 kg sobre el plan" (verde),
+ * "2 reps menos" (ámbar). Sólo presentación; no participa en goals ni en el registro.
+ */
+function buildPlanFeedback(input: {
+  readonly kg: string;
+  readonly reps: string;
+  readonly targetKg: number;
+  readonly targetReps: number | null;
+}) {
+  const items: { text: string; tone: PlanFeedbackTone }[] = [];
+  const kg = parseDecimalWeightInput(input.kg.trim().replace(/[,.]$/, ""));
+  if (kg !== null) {
+    const diff = Math.round((kg - input.targetKg) * 100) / 100;
+    if (diff !== 0) {
+      items.push({
+        text: `${formatSigned(diff, "kg")} ${diff > 0 ? "sobre" : "bajo"} el plan`,
+        tone: diff > 0 ? "above" : "below",
+      });
+    }
+  }
+  if (input.targetReps !== null && /^\d+$/.test(input.reps)) {
+    const diff = Number(input.reps) - input.targetReps;
+    if (diff !== 0) {
+      const amount = Math.abs(diff);
+      items.push({
+        text: `${amount} ${amount === 1 ? "rep" : "reps"} ${diff > 0 ? "más" : "menos"}`,
+        tone: diff > 0 ? "above" : "below",
+      });
+    }
+  }
+  return items;
+}
+
+function PlanFeedback(props: Parameters<typeof buildPlanFeedback>[0]) {
+  const items = buildPlanFeedback(props);
+  if (items.length === 0) return null;
+  return (
+    <span className={styles.workoutPlanFeedback}>
+      {items.map((item, index) => (
+        <Fragment key={item.text}>
+          {index > 0 ? <span aria-hidden="true"> · </span> : null}
+          <span data-tone={item.tone}>{item.text}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
 }
 
 function SetStateNote({ state }: { readonly state: CaptureSetState }) {
@@ -329,7 +380,15 @@ export function ExerciseRegistrationSheet({
                             <div className={styles.workoutTechniqueSetRow}>
                               <span className={styles.workoutTechniqueTarget}>
                                 <span><strong>S{setIndex + 1}</strong> {formatActiveWorkoutCaptureTarget(set)}</span>
-                                <SetStateNote state={setState} />
+                                <span className={styles.workoutTechniqueNotes}>
+                                  <SetStateNote state={setState} />
+                                  <PlanFeedback
+                                    kg={set.kg}
+                                    reps={set.reps}
+                                    targetKg={set.targetKg}
+                                    targetReps={set.toFailure ? null : set.targetReps}
+                                  />
+                                </span>
                               </span>
                               <span className={styles.workoutTechniqueInputs}>{kgField}{repsField}</span>
                             </div>
@@ -362,6 +421,12 @@ export function ExerciseRegistrationSheet({
                                       ? "Haz todas las que puedas"
                                       : `Objetivo ${set.targetReps} reps`}
                                   </span>
+                                  <PlanFeedback
+                                    kg={set.kg}
+                                    reps={set.reps}
+                                    targetKg={set.targetKg}
+                                    targetReps={set.toFailure ? null : set.targetReps}
+                                  />
                                 </span>
                                 <span className={styles.workoutTechniqueInputs}>{kgField}{repsField}</span>
                               </li>
@@ -383,6 +448,12 @@ export function ExerciseRegistrationSheet({
                                       <span className={styles.workoutDropStepLabel}>
                                         <strong>Bajada {dropIndex + 1}</strong>
                                         <span>{formatDecimalEs(drop.targetKg)} kg · Objetivo {drop.targetReps} reps</span>
+                                        <PlanFeedback
+                                          kg={drop.kg}
+                                          reps={drop.reps}
+                                          targetKg={drop.targetKg}
+                                          targetReps={drop.targetReps}
+                                        />
                                       </span>
                                       <span className={styles.workoutTechniqueInputs}>
                                         <label className={styles.workoutTechniqueField}>
