@@ -533,10 +533,15 @@ function normalizeRepsInput(value: string) {
   return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1_000 ? value : null;
 }
 
+/** Quita un separador decimal final ("12," o "12.") que queda mientras se escribe un decimal. */
+function stripTrailingDecimalSeparator(value: string) {
+  return value.trim().replace(/[,.]$/, "");
+}
+
 function normalizeKgInput(value: string) {
   if (!isDecimalWeightDraftInput(value)) return null;
   if (value === "") return "";
-  const parsed = parseDecimalWeightInput(value);
+  const parsed = parseDecimalWeightInput(stripTrailingDecimalSeparator(value));
   return parsed !== null && parsed >= 0 && parsed <= 99_999.99 ? value : null;
 }
 
@@ -756,7 +761,7 @@ function parseCompletedReps(value: string): number | null {
 }
 
 function parseCompletedKg(value: string): number | null {
-  const parsed = parseDecimalWeightInput(value);
+  const parsed = parseDecimalWeightInput(stripTrailingDecimalSeparator(value));
   return parsed !== null && parsed >= 0 && parsed <= 99_999.99 ? parsed : null;
 }
 
