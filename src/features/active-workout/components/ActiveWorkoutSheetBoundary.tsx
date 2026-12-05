@@ -11,6 +11,7 @@ import {
   createActiveWorkoutRegistrationCommit,
   createActiveWorkoutSheetScopeKey,
   createActiveWorkoutSheetState,
+  getActiveWorkoutTechniqueLabel,
   getLastRecordedWeight,
   isActiveWorkoutRegistrationComplete,
   openActiveWorkoutSheet,
@@ -375,6 +376,9 @@ export function ActiveWorkoutSheetBoundary({
                   const lastWeight = isSelected && performanceStatus === "ready"
                     ? getLastRecordedWeight(latestExercisePerformance) ?? historicalWeight
                     : historicalWeight;
+                  const techniqueLabel = getActiveWorkoutTechniqueLabel(
+                    advancedExecution?.getExercise(exercise.id)?.technique,
+                  );
 
                   return (
                     <button
@@ -387,7 +391,7 @@ export function ActiveWorkoutSheetBoundary({
                       role="option"
                       aria-selected={isSelected}
                       tabIndex={currentRovingExerciseId === exercise.id ? 0 : -1}
-                      aria-label={`${exercise.name}: ${exercise.targetSets} series, ${exercise.targetReps} repeticiones, último peso ${lastWeight !== null ? formatKg(lastWeight) : "sin registro"}${isComplete ? ", registrado" : ""}`}
+                      aria-label={`${exercise.name}${techniqueLabel ? ` (${techniqueLabel.long})` : ""}: ${exercise.targetSets} series, ${exercise.targetReps} repeticiones, último peso ${lastWeight !== null ? formatKg(lastWeight) : "sin registro"}${isComplete ? ", registrado" : ""}`}
                       data-done={isComplete}
                       data-exercise-id={exercise.id}
                       title={exercise.name}
@@ -398,7 +402,12 @@ export function ActiveWorkoutSheetBoundary({
                     >
                       <span className={styles.guidedExerciseName}>
                         <span className={styles.guidedRowCheck} data-visible={isComplete} aria-hidden="true">✓</span>
-                        <span>{exercise.name}</span>
+                        <span className={styles.guidedExerciseText}>
+                          <span>{exercise.name}</span>
+                          {techniqueLabel ? (
+                            <span className={styles.guidedTechniqueChip}>{techniqueLabel.short}</span>
+                          ) : null}
+                        </span>
                       </span>
                       <span>{exercise.targetSets}</span>
                       <span>{exercise.targetReps}</span>
@@ -476,6 +485,9 @@ export function ActiveWorkoutSheetBoundary({
           onCommitRegistration={commitExerciseRegistration}
           onClose={closeExerciseSheet}
           videoReference={activeVideoReference}
+          techniqueCapture={activeAdvancedExercise?.capture
+            ? { technique: activeAdvancedExercise.technique, capture: activeAdvancedExercise.capture }
+            : null}
         />
       ) : null}
     </>

@@ -33,7 +33,7 @@ function between(value: string, start: string, end: string) {
   return value.slice(startIndex, endIndex);
 }
 
-test("la resolución avanzada usa IDs legacy y conserva siempre la captura visual aprobada", () => {
+test("la resolución avanzada usa IDs legacy y conserva la captura histórica para ejercicios lineales", () => {
   const resolver = between(model, "export function resolveAdvancedWorkoutPlan", "export function createTrainingCycleExecutionDraft");
   assert.match(resolver, /legacyCycleExerciseId/);
   assert.match(resolver, /currentByLegacyId\.get\(plan\.legacyCycleExerciseId\)/);
@@ -62,12 +62,24 @@ test("el video aprobado abre con aislamiento sin reemplazar la captura históric
 
 test("la captura histórica sincroniza el payload nuevo y éste precede al write legacy", () => {
   assert.match(controller, /syncLegacyDrafts\(\)/);
-  assert.match(executionHook, /seedTrainingCycleExecutionDraftFromLegacy\(current, legacyDraftsRef\.current\)/);
+  assert.match(executionHook, /seedTrainingCycleExecutionDraftFromLegacy\(\s*current,\s*legacyDraftsRef\.current,\s*\{ setCapturePlanExerciseIds: setCaptureIdsRef\.current \},\s*\)/);
   assert.doesNotMatch(controller, /AdvancedExerciseExecutionFields[\s,}]/);
   const save = between(boundary, "function saveCompletedTraining()", "function retrySaveCompletedTraining()");
   assert.match(save, /if \(publishAdvancedPayload\(\)\) saveLegacyCompletedTraining\(\);/);
   const retry = between(boundary, "function retrySaveCompletedTraining()", "if \(!selectedExercise");
   assert.match(retry, /if \(publishAdvancedPayload\(\)\) retryLegacySaveCompletedTraining\(\);/);
+});
+
+test("la captura por serie se monta sólo para técnicas y proyecta al registro histórico", () => {
+  assert.match(controller, /requiresTrainingCycleSetCapture\(exercisePlan\)/);
+  assert.match(controller, /projectTrainingCycleCaptureToLegacyDraft\(nextExercise\)/);
+  assert.match(controller, /updateLegacyDraftRef\.current\(legacyExercise, \{/);
+  assert.match(sharedContract, /readonly capture: AdvancedWorkoutExerciseCapture \| null/);
+  assert.match(boundary, /techniqueCapture=\{activeAdvancedExercise\?\.capture/);
+  assert.match(sheet, /\{capture \? \(\s*<div className=\{styles\.workoutTechniqueCapture\}>/);
+  assert.match(sheet, /capture\.updateValue\(set\.id, drop\.id, \{ reps: event\.target\.value \}\)/);
+  assert.match(sheet, />\s*Llegué al fallo\s*</);
+  assert.doesNotMatch(sharedContract, /renderRegistrationFields/);
 });
 
 test("el owner post-legacy no posee callback legacy y el summary expone un retry separado", () => {

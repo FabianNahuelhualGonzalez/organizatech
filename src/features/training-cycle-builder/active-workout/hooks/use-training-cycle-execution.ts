@@ -4,12 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   createTrainingCycleExecutionDraft,
+  requiresTrainingCycleSetCapture,
   resolveAdvancedWorkoutPlan,
   seedTrainingCycleExecutionDraftFromLegacy,
+  updateTrainingCycleExecutionCaptureValue,
   updateTrainingCycleExecutionDrop,
   updateTrainingCycleExecutionSet,
   type AdvancedWorkoutExecutionContext,
   type ResolvedAdvancedWorkoutPlan,
+  type TrainingCycleExecutionCaptureValuePatch,
   type TrainingCycleExecutionDraft,
   type TrainingCycleExecutionDropPatch,
   type TrainingCycleExecutionSetPatch,
@@ -44,6 +47,12 @@ function getPlanScopeKey(plan: ResolvedAdvancedWorkoutPlan | null) {
   ]) : null;
 }
 
+function getSetCapturePlanExerciseIds(plan: ResolvedAdvancedWorkoutPlan | null): ReadonlySet<string> {
+  return new Set(plan?.exercises
+    .filter(({ plan: exercise }) => requiresTrainingCycleSetCapture(exercise))
+    .map(({ plan: exercise }) => exercise.snapshotId) ?? []);
+}
+
 export function useTrainingCycleExecutionDraft(input: {
   readonly context?: AdvancedWorkoutExecutionContext;
   readonly exercises: readonly ExerciseTemplate[];
@@ -56,12 +65,14 @@ export function useTrainingCycleExecutionDraft(input: {
   );
   const plan = resolution.kind === "advanced" ? resolution.plan : null;
   const scopeKey = getPlanScopeKey(plan);
+  const setCapturePlanExerciseIds = useMemo(() => getSetCapturePlanExerciseIds(plan), [plan]);
   const initialDraft = useMemo(
     () => plan ? seedTrainingCycleExecutionDraftFromLegacy(
       createTrainingCycleExecutionDraft(plan, 0),
       legacyDrafts,
+      { setCapturePlanExerciseIds },
     ) : null,
-    [legacyDrafts, plan],
+    [legacyDrafts, plan, setCapturePlanExerciseIds],
   );
   const [publication, setPublication] = useState<DraftPublication>({
     scopeKey: null,
@@ -72,6 +83,8 @@ export function useTrainingCycleExecutionDraft(input: {
   const scopeKeyRef = useRef(scopeKey);
   const draftRef = useRef(visibleDraft);
   const legacyDraftsRef = useRef(legacyDrafts);
+  const setCaptureIdsRef = useRef(setCapturePlanExerciseIds);
+  setCaptureIdsRef.current = setCapturePlanExerciseIds;
   planRef.current = plan;
   scopeKeyRef.current = scopeKey;
   draftRef.current = visibleDraft;
@@ -88,6 +101,7 @@ export function useTrainingCycleExecutionDraft(input: {
       ?? seedTrainingCycleExecutionDraftFromLegacy(
         createTrainingCycleExecutionDraft(plan, now),
         legacyDraftsRef.current,
+        { setCapturePlanExerciseIds: setCaptureIdsRef.current },
       );
     draftRef.current = next;
     setPublication({ scopeKey, draft: next });
@@ -129,8 +143,22 @@ export function useTrainingCycleExecutionDraft(input: {
     updatedAt,
   })), [commit]);
 
+  const updateCaptureValue = useCallback((input: {
+    readonly planExerciseId: string;
+    readonly planSetId: string;
+    readonly planDropId: string | null;
+    readonly patch: TrainingCycleExecutionCaptureValuePatch;
+  }) => commit((current, updatedAt) => updateTrainingCycleExecutionCaptureValue(current, {
+    ...input,
+    updatedAt,
+  })), [commit]);
+
   const syncLegacyDrafts = useCallback(() => commit((current, updatedAt) => {
-    const next = seedTrainingCycleExecutionDraftFromLegacy(current, legacyDraftsRef.current);
+    const next = seedTrainingCycleExecutionDraftFromLegacy(
+      current,
+      legacyDraftsRef.current,
+      { setCapturePlanExerciseIds: setCaptureIdsRef.current },
+    );
     return next === current ? current : { ...next, updatedAt };
   }), [commit]);
 
@@ -149,6 +177,7 @@ export function useTrainingCycleExecutionDraft(input: {
     draft: visibleDraft,
     updateSet,
     updateDrop,
+    updateCaptureValue,
     syncLegacyDrafts,
     clear,
   } as const;

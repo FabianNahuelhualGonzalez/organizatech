@@ -5,10 +5,14 @@ import {
   buildRecordOwnTrainingCycleExecutionPayload,
   createTrainingCycleExecutionDraft,
   getTrainingCycleExecutionExerciseDraft,
+  projectTrainingCycleCaptureToLegacyDraft,
+  requiresTrainingCycleSetCapture,
   resolveAdvancedWorkoutPlan,
   resolveAdvancedWorkoutVideoReferences,
   seedTrainingCycleExecutionDraftFromLegacy,
+  summarizeTrainingCycleExecutionCapture,
   TrainingCycleExecutionPayloadError,
+  updateTrainingCycleExecutionCaptureValue,
   updateTrainingCycleExecutionDrop,
   updateTrainingCycleExecutionSet,
   type AdvancedWorkoutExecutionContext,
@@ -351,6 +355,87 @@ test("la captura histórica alimenta el draft avanzado sin inventar drops y es i
       }],
     },
   ]);
+});
+
+test("la captura por serie deriva completitud, suma drops y proyecta el peso más alto", () => {
+  const plan = resolvedPlan();
+  const [linear, dropSet] = plan.exercises;
+  assert.equal(requiresTrainingCycleSetCapture(linear.plan), false);
+  assert.equal(requiresTrainingCycleSetCapture(dropSet.plan), true);
+
+  const update = (
+    current: ReturnType<typeof createTrainingCycleExecutionDraft>,
+    planDropId: string | null,
+    patch: Parameters<typeof updateTrainingCycleExecutionCaptureValue>[1]["patch"],
+  ) => updateTrainingCycleExecutionCaptureValue(current, {
+    planExerciseId: EXERCISE_B_ID,
+    planSetId: SET_B_ID,
+    planDropId,
+    patch,
+    updatedAt: 200,
+  });
+
+  let draft = createTrainingCycleExecutionDraft(plan, 100);
+  draft = update(draft, DROP_B_ID, { reps: "6", kg: "60" });
+  let exercise = getTrainingCycleExecutionExerciseDraft(draft, EXERCISE_B_ID)!;
+  assert.equal(exercise.sets[0].drops[0].completed, false, "un drop no cuenta sin su serie principal");
+
+  draft = update(draft, null, { reps: "8" });
+  draft = update(draft, null, { reachedFailure: true });
+  exercise = getTrainingCycleExecutionExerciseDraft(draft, EXERCISE_B_ID)!;
+  assert.equal(exercise.sets[0].completed, false);
+  assert.equal(exercise.sets[0].reachedFailure, false, "el fallo exige una serie completa");
+
+  draft = update(draft, null, { kg: "82,5" });
+  draft = update(draft, null, { reachedFailure: true });
+  exercise = getTrainingCycleExecutionExerciseDraft(draft, EXERCISE_B_ID)!;
+  assert.equal(exercise.sets[0].completed, true);
+  assert.equal(exercise.sets[0].reachedFailure, true);
+  assert.equal(exercise.sets[0].drops[0].completed, true, "el drop se completa al completar la serie");
+  assert.equal(update(draft, null, { reps: "abc" }), draft, "valores inválidos no cambian el draft");
+  assert.equal(update(draft, null, { reps: "8" }), draft, "un patch idéntico es idempotente");
+
+  assert.deepEqual(summarizeTrainingCycleExecutionCapture(dropSet.plan, exercise), {
+    completedReps: 14,
+    targetReps: 14,
+    completedSets: 1,
+    totalSets: 1,
+    topKg: 82.5,
+  });
+  assert.deepEqual(projectTrainingCycleCaptureToLegacyDraft(exercise), { weight: "82,5", reps: [8] });
+
+  draft = update(draft, null, { kg: "" });
+  exercise = getTrainingCycleExecutionExerciseDraft(draft, EXERCISE_B_ID)!;
+  assert.equal(exercise.sets[0].drops[0].completed, false);
+  assert.deepEqual(projectTrainingCycleCaptureToLegacyDraft(exercise), { weight: "", reps: [""] });
+});
+
+test("legacy sólo recupera la captura por serie mientras está vacía", () => {
+  const plan = resolvedPlan();
+  const setCapturePlanExerciseIds = new Set([EXERCISE_B_ID]);
+  const legacy = {
+    [LEGACY_EXERCISE_B_ID]: { weight: "80", reps: [8] as Array<number | "">, rir: "", registered: false, observation: "" },
+  };
+  const seeded = seedTrainingCycleExecutionDraftFromLegacy(
+    createTrainingCycleExecutionDraft(plan, 100),
+    legacy,
+    { setCapturePlanExerciseIds },
+  );
+  assert.equal(getTrainingCycleExecutionExerciseDraft(seeded, EXERCISE_B_ID)!.sets[0].kg, "80");
+
+  const edited = updateTrainingCycleExecutionCaptureValue(seeded, {
+    planExerciseId: EXERCISE_B_ID,
+    planSetId: SET_B_ID,
+    planDropId: DROP_B_ID,
+    patch: { reps: "6", kg: "60" },
+    updatedAt: 300,
+  });
+  const resynced = seedTrainingCycleExecutionDraftFromLegacy(
+    edited,
+    { [LEGACY_EXERCISE_B_ID]: { ...legacy[LEGACY_EXERCISE_B_ID], weight: "70" } },
+    { setCapturePlanExerciseIds },
+  );
+  assert.equal(resynced, edited, "la proyección legacy nunca pisa valores capturados por serie");
 });
 
 test("borrador y payload conservan todos los IDs; gateway recibe órdenes RPC canónicas", () => {
