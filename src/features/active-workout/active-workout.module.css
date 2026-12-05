@@ -1206,7 +1206,7 @@
 .workoutTechniqueSets {
   display: grid;
   min-width: 0;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* Guía del método: plegable, siempre cerrada al abrir la hoja. */
@@ -1220,14 +1220,14 @@
 .methodGuideToggle {
   display: flex;
   width: 100%;
-  min-height: 52px;
+  min-height: 44px;
   align-items: center;
   gap: 10px;
   border: 0;
   color: #fff;
   background: none;
-  padding: 10px 14px;
-  font-size: 13px;
+  padding: 8px 12px;
+  font-size: 12px;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -1235,8 +1235,8 @@
 
 .methodGuideIcon {
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   flex: none;
   place-items: center;
   border: 1px solid rgba(143, 178, 255, 0.6);
@@ -1331,7 +1331,7 @@
 
 .workoutTechniqueDelta {
   margin: 0;
-  color: var(--active-workout-accent-soft);
+  color: rgba(143, 178, 255, 0.7);
   font-size: 10.5px;
   font-weight: 700;
   text-align: center;
@@ -1341,7 +1341,7 @@
   min-width: 0;
   margin: 0;
   border: 1px solid var(--active-workout-line-soft);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 0;
   transition: border-color 180ms ease, background-color 180ms ease;
 }
@@ -1361,8 +1361,8 @@
 .workoutTechniqueSetRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px 10px 14px;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
 }
 
 .workoutTechniqueTarget {
@@ -1371,13 +1371,19 @@
   flex: 1;
   gap: 2px;
   color: var(--active-workout-text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
 .workoutTechniqueTarget strong {
   color: #fff;
   font-weight: 700;
+}
+
+.workoutTechniqueNotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 
 .workoutTechniqueState {
@@ -1403,16 +1409,16 @@
 .workoutTechniqueField {
   position: relative;
   display: block;
-  width: 76px;
+  width: 64px;
 }
 
 .workoutTechniqueField > small {
   position: absolute;
-  top: 7px;
+  top: 5px;
   right: 0;
   left: 0;
   color: var(--active-workout-text-tertiary);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   pointer-events: none;
@@ -1422,13 +1428,13 @@
 .workoutTechniqueInput {
   width: 100%;
   min-width: 0;
-  height: 54px;
+  height: 44px;
   border: 1px solid var(--active-workout-line);
-  border-radius: 14px;
+  border-radius: 11px;
   color: #fff;
   background: transparent;
-  padding: 14px 4px 0;
-  font-size: 19px;
+  padding: 12px 4px 0;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
   -moz-appearance: textfield;
@@ -1459,7 +1465,7 @@
   border: 1px solid rgba(251, 191, 36, 0.45);
   border-radius: 16px;
   background: rgba(251, 191, 36, 0.04);
-  padding: 12px;
+  padding: 10px;
   transition: border-color 180ms ease, background-color 180ms ease;
 }
 
@@ -1478,7 +1484,7 @@
 }
 
 .workoutDropBlockHeader strong {
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -1507,13 +1513,13 @@
 
 .workoutDropStep {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   border: 1px solid var(--active-workout-line-soft);
   border-radius: 12px;
   background: var(--active-workout-sheet);
-  padding: 8px;
+  padding: 6px 8px;
 }
 
 .workoutDropStep[data-state="current"] {
@@ -1527,8 +1533,8 @@
 
 .workoutDropStepNumber {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   place-items: center;
   border-radius: 50%;
   color: var(--active-workout-text-secondary);
@@ -1554,7 +1560,7 @@
 }
 
 .workoutDropStepLabel strong {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1564,28 +1570,42 @@
 }
 
 .workoutDropStep .workoutTechniqueField {
-  width: 66px;
+  width: 58px;
 }
 
 .workoutDropStep .workoutTechniqueInput {
-  height: 48px;
-  font-size: 17px;
-  padding-top: 12px;
+  height: 42px;
+  font-size: 15px;
+  padding-top: 11px;
+}
+
+/* Lo anotado frente al plan: verde si supera el objetivo, ámbar si queda bajo. */
+.workoutPlanFeedback {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.workoutPlanFeedback [data-tone="above"] {
+  color: var(--active-workout-success);
+}
+
+.workoutPlanFeedback [data-tone="below"] {
+  color: var(--active-workout-pending);
 }
 
 .workoutDropLink {
   position: relative;
   display: flex;
-  height: 30px;
+  height: 24px;
   align-items: center;
-  padding-left: 22px;
+  padding-left: 20px;
 }
 
 .workoutDropLink::before {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 22px;
+  left: 20px;
   width: 2px;
   background: rgba(251, 191, 36, 0.5);
   content: "";
@@ -1600,31 +1620,32 @@
 
 @container active-workout-sheet (max-width: 370px) {
   .workoutTechniqueSetRow {
-    gap: 8px;
-    padding: 10px;
+    gap: 6px;
+    padding: 8px;
   }
 
   .workoutTechniqueField {
-    width: 62px;
+    width: 56px;
   }
 
   .workoutDropBlock {
-    padding: 10px;
+    padding: 8px;
   }
 
   .workoutDropStep {
-    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
     gap: 6px;
     padding: 6px;
   }
 
   .workoutDropStepNumber {
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
   }
 
   .workoutDropStep .workoutTechniqueField {
-    width: 56px;
+    width: 52px;
   }
 }
 

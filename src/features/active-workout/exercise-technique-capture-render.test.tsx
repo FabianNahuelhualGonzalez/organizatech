@@ -233,3 +233,24 @@ test("el drop set separa series normales de la serie final", () => {
   ]) assert.ok(markup.includes(copy), `falta: ${copy}`);
 });
 
+
+test("cada serie y bajada compara lo anotado con su plan: verde sobre, ámbar bajo", () => {
+  const sets: AdvancedWorkoutCaptureSet[] = [
+    { id: "q1", targetKg: 20, targetReps: 10, toFailure: false, kg: "23", reps: "", completed: false, reachedFailure: false, drops: [] },
+    { id: "q2", targetKg: 22, targetReps: 8, toFailure: false, kg: "22", reps: "6", completed: true, reachedFailure: false, drops: [] },
+    {
+      id: "q3", targetKg: 20, targetReps: 10, toFailure: true, kg: "18", reps: "12", completed: true, reachedFailure: false,
+      drops: [{ id: "q3d", targetKg: 12.5, targetReps: 8, kg: "12,5", reps: "9", completed: true }],
+    },
+    { id: "q4", targetKg: 24, targetReps: 6, toFailure: false, kg: "24", reps: "6", completed: true, reachedFailure: false, drops: [] },
+  ];
+  const markup = render({ technique: "ascending", capture: { ...capture, sets } });
+  for (const [copy, tone] of [
+    ["+3 kg sobre el plan", "above"],
+    ["2 reps menos", "below"],
+    ["−2 kg bajo el plan", "below"],
+    ["1 rep más", "above"],
+  ] as const) assert.ok(markup.includes(`data-tone="${tone}">${copy}<`), `falta: ${copy} (${tone})`);
+  assert.doesNotMatch(markup, /12 reps|reps más<\/span>[\s\S]*Al fallo/, "al fallo no compara reps");
+  assert.doesNotMatch(markup, /0 kg (sobre|bajo)|0 reps/, "igual al plan no muestra diferencia");
+});
