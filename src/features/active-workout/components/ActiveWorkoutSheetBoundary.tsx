@@ -436,7 +436,7 @@ export function ActiveWorkoutSheetBoundary({
           {saveCompletedTrainingStatus === "error" ? (
             <div className={styles.guidedSaveError} role="alert">
               <strong>No se pudo guardar el entrenamiento</strong>
-              <span>Tus registros siguen aquí. Vuelve a intentarlo.</span>
+              <span>{isDuplicateConflict ? notice : "Tus registros siguen aquí. Vuelve a intentarlo."}</span>
             </div>
           ) : null}
           <button

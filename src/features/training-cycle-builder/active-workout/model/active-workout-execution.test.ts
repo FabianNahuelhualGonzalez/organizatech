@@ -410,6 +410,35 @@ test("la captura por serie deriva completitud, suma drops y proyecta el peso má
   assert.deepEqual(projectTrainingCycleCaptureToLegacyDraft(exercise), { weight: "", reps: [""] });
 });
 
+test("el kg acepta decimales con coma mientras se escriben (12 → 12, → 12,5)", () => {
+  const plan = resolvedPlan();
+  const update = (
+    current: ReturnType<typeof createTrainingCycleExecutionDraft>,
+    patch: Parameters<typeof updateTrainingCycleExecutionCaptureValue>[1]["patch"],
+    planDropId: string | null = null,
+  ) => updateTrainingCycleExecutionCaptureValue(current, {
+    planExerciseId: EXERCISE_B_ID,
+    planSetId: SET_B_ID,
+    planDropId,
+    patch,
+    updatedAt: 200,
+  });
+  let draft = createTrainingCycleExecutionDraft(plan, 100);
+  for (const step of ["1", "12", "12,", "12,5"]) {
+    draft = update(draft, { kg: step });
+    assert.equal(getTrainingCycleExecutionExerciseDraft(draft, EXERCISE_B_ID)!.sets[0].kg, step);
+  }
+  draft = update(draft, { kg: "7." }, DROP_B_ID);
+  assert.equal(getTrainingCycleExecutionExerciseDraft(draft, EXERCISE_B_ID)!.sets[0].drops[0].kg, "7.");
+  assert.equal(update(draft, { kg: "12,5," }), draft, "dos separadores siguen siendo inválidos");
+
+  draft = update(draft, { kg: "12," });
+  draft = update(draft, { reps: "8" });
+  const exercise = getTrainingCycleExecutionExerciseDraft(draft, EXERCISE_B_ID)!;
+  assert.equal(exercise.sets[0].completed, true, "un separador final cuenta como entero");
+  assert.equal(summarizeTrainingCycleExecutionCapture(plan.exercises[1].plan, exercise).topKg, 12);
+});
+
 test("legacy sólo recupera la captura por serie mientras está vacía", () => {
   const plan = resolvedPlan();
   const setCapturePlanExerciseIds = new Set([EXERCISE_B_ID]);
