@@ -12,6 +12,7 @@ import {
 import { createCycleHistoryPdfActionController } from "@/lib/training/cycle-history/cycle-history-pdf-action";
 import { createCycleHistoryService } from "@/lib/training/cycle-history/cycle-history-service";
 
+import { CycleHistoryExerciseDetails } from "./CycleHistoryExerciseDetails";
 import { CycleHistoryScreen } from "./CycleHistoryScreen";
 
 export interface CycleHistoryProductiveContainerProps {
@@ -117,6 +118,9 @@ export function CycleHistoryProductiveContainer({
       pdfActionError={
         pdfState.cycleId === state.expandedCycleId ? pdfState.error : null
       }
+      renderExerciseDetails={enabled && identityKey
+        ? (cycleId) => <CycleHistoryExerciseDetails key={cycleId} userId={identityKey} cycleId={cycleId} />
+        : undefined}
     />
   );
 }

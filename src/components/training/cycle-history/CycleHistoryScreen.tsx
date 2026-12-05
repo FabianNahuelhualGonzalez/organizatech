@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import type { CycleHistoryLoadState } from "@/lib/training/cycle-history/cycle-history-coordinator";
 import {
   buildCycleHistoryListViewModels,
@@ -36,6 +38,8 @@ export interface CycleHistoryScreenProps {
   onDownloadPdf: (cycleId: string) => void;
   isPdfActionBusy?: boolean;
   pdfActionError?: string | null;
+  /** Sección adicional del ciclo expandido (detalle por ejercicio); se omite en modo demo. */
+  renderExerciseDetails?: (cycleId: string) => ReactNode;
 }
 
 export function CycleHistoryScreen({
@@ -48,6 +52,7 @@ export function CycleHistoryScreen({
   onDownloadPdf,
   isPdfActionBusy = false,
   pdfActionError = null,
+  renderExerciseDetails,
 }: CycleHistoryScreenProps) {
   return (
     <section className={styles.screen} aria-label="Historial de ciclos de entrenamiento">
@@ -69,6 +74,7 @@ export function CycleHistoryScreen({
         onDownloadPdf={onDownloadPdf}
         isPdfActionBusy={isPdfActionBusy}
         pdfActionError={pdfActionError}
+        renderExerciseDetails={renderExerciseDetails}
       />
     </section>
   );
@@ -84,6 +90,7 @@ function CycleHistoryListState({
   onDownloadPdf,
   isPdfActionBusy,
   pdfActionError,
+  renderExerciseDetails,
 }: {
   listState: CycleHistoryListPresentationState;
   expandedCycleId: string | null;
@@ -94,6 +101,7 @@ function CycleHistoryListState({
   onDownloadPdf: (cycleId: string) => void;
   isPdfActionBusy: boolean;
   pdfActionError: string | null;
+  renderExerciseDetails?: (cycleId: string) => ReactNode;
 }) {
   switch (listState.status) {
     case "idle":
@@ -121,6 +129,7 @@ function CycleHistoryListState({
           onDownloadPdf={onDownloadPdf}
           isPdfActionBusy={isPdfActionBusy}
           pdfActionError={pdfActionError}
+          renderExerciseDetails={renderExerciseDetails}
         />
       );
     }

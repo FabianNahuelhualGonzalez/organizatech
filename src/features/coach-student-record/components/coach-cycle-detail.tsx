@@ -5,8 +5,14 @@ import { TRAINING_CYCLE_DAY_LABELS } from "@/features/training-cycle-builder/com
 import type { TrainingCycleRpcSnapshot } from "@/features/training-cycle-builder/data/training-cycle-rpc-types";
 import { getOwnCoachStudentTrainingCycleVersion } from
   "@/features/training-cycle-builder/data/coach-student-training-gateway";
-import { getCoachCycleActivity, listCoachCycleSessions,
+import { getCoachCycleActivity, getCoachCycleExerciseDetails, listCoachCycleSessions,
   type ActualSession, type CycleActivity } from "../data/coach-cycle-activity";
+import {
+  getCycleExerciseLastTotalReps,
+  type CycleExerciseDetails,
+} from "@/lib/training/cycle-exercise-details";
+import { ExerciseTechniqueChip } from "@/ui/data-display/exercise-technique-chip";
+import { ExerciseTechniqueComparison } from "@/ui/data-display/exercise-technique-comparison";
 import styles from "./coach-student-record.module.css";
 
 const date = (v: string) => v.split("-").reverse().join("-");
@@ -17,6 +23,7 @@ export function CoachCycleDetail({ coachId, episodeId, cycle }: {
   readonly coachId: string; readonly episodeId: string; readonly cycle: TrainingCycleRpcSnapshot;
 }) {
   const [activity, setActivity] = useState<CycleActivity | null>(null);
+  const [details, setDetails] = useState<CycleExerciseDetails | null>(null);
   const [initialPlan, setInitialPlan] = useState(cycle.plan);
   const [sessions, setSessions] = useState<readonly ActualSession[]>([]);
   const [view, setView] = useState<View>("plan");
@@ -26,7 +33,7 @@ export function CoachCycleDetail({ coachId, episodeId, cycle }: {
   const [error, setError] = useState("");
   useEffect(() => {
     let current = true;
-    setActivity(null); setInitialPlan(cycle.plan); setSessions([]); setView("plan"); setOpenDay(0); setError(""); setLoading(true);
+    setActivity(null); setDetails(null); setInitialPlan(cycle.plan); setSessions([]); setView("plan"); setOpenDay(0); setError(""); setLoading(true);
     void Promise.all([getCoachCycleActivity(coachId, episodeId, cycle.cycleId),
       listCoachCycleSessions(coachId, episodeId, cycle.cycleId),
       cycle.version === 1 ? Promise.resolve(cycle.plan)
@@ -36,6 +43,10 @@ export function CoachCycleDetail({ coachId, episodeId, cycle }: {
         setView(summary.sessionCount ? "last" : "plan"); }
     }).catch(() => { if (current) setError("No pudimos cargar los entrenamientos registrados. Reintenta al abrir el ciclo."); })
       .finally(() => { if (current) setLoading(false); });
+    // El detalle por método es complementario: si falla, la vista conserva la tabla actual.
+    getCoachCycleExerciseDetails(coachId, episodeId, cycle.cycleId)
+      .then((value) => { if (current) setDetails(value); })
+      .catch(() => { if (current) setDetails(null); });
     return () => { current = false; };
   }, [coachId, episodeId, cycle.cycleId, cycle.plan, cycle.version]);
 
@@ -55,6 +66,8 @@ export function CoachCycleDetail({ coachId, episodeId, cycle }: {
   const table = (rows: readonly { readonly reps: number; readonly kg: number }[]) =>
     <table className={styles.sets}><thead><tr><th>Serie</th><th>Rep</th><th>Kg</th></tr></thead>
       <tbody>{rows.map((row, i) => <tr key={i}><td>{i + 1}</td><td>{row.reps}</td><td>{kg(row.kg)}</td></tr>)}</tbody></table>;
+  const techniqueDetail = (lineageId: string) => details?.exercises.find(
+    (item) => item.lineageId === lineageId && item.technique !== "linear" && item.last) ?? null;
 
   return <div className={styles.detail} aria-label="Ciclo completo del alumno">
     <div className={styles.detailHead}><div><div className={styles.eyebrow}>CICLO {cycle.cycleNumber} · VERSIÓN {cycle.version}</div>
@@ -86,13 +99,17 @@ export function CoachCycleDetail({ coachId, episodeId, cycle }: {
               const history = activity.records.find((r) => r.lineageId === ex.exerciseLineageId);
               const last = history?.last;
               const delta = history ? last!.maxKg - history.first.maxKg : 0;
-              return <div className={styles.exercise} key={ex.snapshotId}><strong>{ex.name}</strong>
+              const detail = techniqueDetail(ex.exerciseLineageId);
+              return <div className={styles.exercise} key={ex.snapshotId}><strong>{ex.name}<ExerciseTechniqueChip technique={ex.technique} /></strong>
                 {!history || !last ? <p className={styles.pendingText}>No lo registró en este ciclo</p> : <>
                   <small>Último registro · {date(last.performedOn)}</small>
-                  <table className={styles.sets}><thead><tr><th>Serie</th><th>Plan</th><th>Último</th></tr></thead>
+                  {detail ? <>
+                    <ExerciseTechniqueComparison exercise={detail} tableClassName={styles.sets} />
+                    <small>Total con drops: {getCycleExerciseLastTotalReps(detail)} reps</small>
+                  </> : <table className={styles.sets}><thead><tr><th>Serie</th><th>Plan</th><th>Último</th></tr></thead>
                     <tbody>{Array.from({ length: Math.max(ex.sets.length, last.sets.length) }, (_, index) => <tr key={index}>
                       <td>{index + 1}</td><td>{ex.sets[index] ? `${ex.sets[index].targetReps} × ${kg(ex.sets[index].targetKg)} kg` : "—"}</td>
-                      <td><b>{last.sets[index] ? `${last.sets[index].reps} × ${kg(last.sets[index].kg)} kg` : "—"}</b></td></tr>)}</tbody></table>
+                      <td><b>{last.sets[index] ? `${last.sets[index].reps} × ${kg(last.sets[index].kg)} kg` : "—"}</b></td></tr>)}</tbody></table>}
                   <small>Partió con {kg(history.first.maxKg)} kg → cerró con {kg(last.maxKg)} kg <span
                     className={delta > 0 ? styles.up : delta < 0 ? styles.down : ""}>
                       {delta > 0 ? `▲ +${kg(delta)}` : delta < 0 ? `▼ ${kg(delta)}` : "="}{delta ? " kg" : ""}</span></small>
@@ -121,8 +138,15 @@ export function CoachCycleDetail({ coachId, episodeId, cycle }: {
           onClick={() => setOpenDay(openDay === i ? -1 : i)}><b>{day.name}</b>
           <span>{TRAINING_CYCLE_DAY_LABELS[day.day]}</span><small>{day.exercises.length} ejercicios</small><span aria-hidden>⌄</span></button>
         {openDay === i ? <div className={styles.dayBody}>{day.exercises.map((ex) => <div className={styles.exercise} key={ex.snapshotId}>
-          <strong>{ex.name}</strong><small>{ex.technique}</small>
-          {table(ex.sets.map((set) => ({ reps: set.targetReps, kg: set.targetKg })))}
+          <strong>{ex.name}<ExerciseTechniqueChip technique={ex.technique} /></strong>
+          {ex.technique === "linear" && ex.sets.every((set) => !set.toFailure && set.drops.length === 0)
+            ? table(ex.sets.map((set) => ({ reps: set.targetReps, kg: set.targetKg })))
+            : <table className={styles.sets}><thead><tr><th>Serie</th><th>Rep</th><th>Kg</th></tr></thead>
+              <tbody>{ex.sets.flatMap((set, i) => [
+                <tr key={set.snapshotId}><td>{i + 1}</td><td>{set.toFailure ? "Fallo" : set.targetReps}</td><td>{kg(set.targetKg)}</td></tr>,
+                ...set.drops.map((drop, d) => <tr key={drop.snapshotId} className={styles.dropRow}>
+                  <td>{set.drops.length > 1 ? `↓ Drop ${d + 1}` : "↓ Drop"}</td><td>{drop.reps}</td><td>{kg(drop.kg)}</td></tr>),
+              ])}</tbody></table>}
           {ex.videoUrl ? <a href={ex.videoUrl} target="_blank" rel="noopener noreferrer">Ver video de YouTube</a> : null}
         </div>)}</div> : null}</div>)}</div> : null}
     </div>

@@ -458,15 +458,43 @@ export function createTrainingCycleExecutionDraft(
   };
 }
 
-/** Recuperación one-way del draft legacy: no inventa sets/drops ni cambia IDs del snapshot. */
+/**
+ * Un ejercicio se captura serie por serie cuando su plan no es lineal: técnica piramidal,
+ * drop set o fallo, o cualquier serie con descensos o fallo planificado.
+ */
+export function requiresTrainingCycleSetCapture(
+  plan: CanonicalTrainingCycleExecutionExercisePlan,
+) {
+  return plan.technique !== "linear"
+    || plan.sets.some((set) => set.toFailure || set.drops.length > 0);
+}
+
+function isExerciseDraftEmpty(exercise: TrainingCycleExecutionExerciseDraft) {
+  return exercise.sets.every((set) => (
+    set.reps === ""
+    && set.kg === ""
+    && set.drops.every((drop) => drop.reps === "" && drop.kg === "")
+  ));
+}
+
+/**
+ * Recuperación one-way del draft legacy: no inventa sets/drops ni cambia IDs del snapshot.
+ * Los ejercicios con captura por serie son dueños de sus valores; sólo se recuperan desde
+ * legacy mientras su draft avanzado sigue completamente vacío.
+ */
 export function seedTrainingCycleExecutionDraftFromLegacy(
   draft: TrainingCycleExecutionDraft,
   legacyDrafts: Readonly<Record<string, ExerciseDraft | undefined>>,
+  options: { readonly setCapturePlanExerciseIds?: ReadonlySet<string> } = {},
 ): TrainingCycleExecutionDraft {
   let didUpdate = false;
   const exercises = draft.exercises.map((exercise) => {
     const legacy = legacyDrafts[exercise.legacyCycleExerciseId];
     if (!legacy) return exercise;
+    if (
+      options.setCapturePlanExerciseIds?.has(exercise.planExerciseId)
+      && !isExerciseDraftEmpty(exercise)
+    ) return exercise;
     const parsedWeight = parseCompletedKg(legacy.weight);
     let didUpdateExercise = false;
     const sets = exercise.sets.map((set, index) => {
@@ -505,10 +533,15 @@ function normalizeRepsInput(value: string) {
   return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1_000 ? value : null;
 }
 
+/** Quita un separador decimal final ("12," o "12.") que queda mientras se escribe un decimal. */
+function stripTrailingDecimalSeparator(value: string) {
+  return value.trim().replace(/[,.]$/, "");
+}
+
 function normalizeKgInput(value: string) {
   if (!isDecimalWeightDraftInput(value)) return null;
   if (value === "") return "";
-  const parsed = parseDecimalWeightInput(value);
+  const parsed = parseDecimalWeightInput(stripTrailingDecimalSeparator(value));
   return parsed !== null && parsed >= 0 && parsed <= 99_999.99 ? value : null;
 }
 
@@ -599,6 +632,128 @@ export function updateTrainingCycleExecutionDrop(
   return didUpdate ? { ...draft, updatedAt: input.updatedAt, exercises } : draft;
 }
 
+export interface TrainingCycleExecutionCaptureValuePatch {
+  readonly reps?: string;
+  readonly kg?: string;
+  readonly reachedFailure?: boolean;
+}
+
+/**
+ * Captura serie por serie: el alumno sólo escribe reps/kg y la completitud se deriva de que
+ * ambos valores sean válidos. Un drop sólo cuenta si su serie principal está completa.
+ */
+export function updateTrainingCycleExecutionCaptureValue(
+  draft: TrainingCycleExecutionDraft,
+  input: {
+    readonly planExerciseId: string;
+    readonly planSetId: string;
+    readonly planDropId: string | null;
+    readonly patch: TrainingCycleExecutionCaptureValuePatch;
+    readonly updatedAt: number;
+  },
+): TrainingCycleExecutionDraft {
+  const reps = input.patch.reps === undefined ? undefined : normalizeRepsInput(input.patch.reps);
+  const kg = input.patch.kg === undefined ? undefined : normalizeKgInput(input.patch.kg);
+  if (reps === null || kg === null) return draft;
+
+  let didUpdate = false;
+  const exercises = draft.exercises.map((exercise) => {
+    if (exercise.planExerciseId !== input.planExerciseId) return exercise;
+    let didUpdateExercise = false;
+    const sets = exercise.sets.map((set) => {
+      if (set.planSetId !== input.planSetId) return set;
+      const valuesSet = input.planDropId === null
+        ? { ...set, reps: reps ?? set.reps, kg: kg ?? set.kg }
+        : set;
+      const completed = isCompletedResultValid(valuesSet);
+      const requestedFailure = input.planDropId === null
+        ? input.patch.reachedFailure ?? set.reachedFailure
+        : set.reachedFailure;
+      const drops = valuesSet.drops.map((drop) => {
+        const valuesDrop = drop.planDropId === input.planDropId
+          ? { ...drop, reps: reps ?? drop.reps, kg: kg ?? drop.kg }
+          : drop;
+        const dropCompleted = completed && isCompletedResultValid(valuesDrop);
+        return valuesDrop === drop && drop.completed === dropCompleted
+          ? drop
+          : { ...valuesDrop, completed: dropCompleted };
+      });
+      const next: TrainingCycleExecutionSetDraft = {
+        ...valuesSet,
+        completed,
+        reachedFailure: completed && requestedFailure,
+        drops,
+      };
+      if (
+        next.reps === set.reps
+        && next.kg === set.kg
+        && next.completed === set.completed
+        && next.reachedFailure === set.reachedFailure
+        && drops.every((drop, index) => drop === set.drops[index])
+      ) return set;
+      didUpdateExercise = true;
+      return next;
+    });
+    if (!didUpdateExercise) return exercise;
+    didUpdate = true;
+    return { ...exercise, sets };
+  });
+  return didUpdate ? { ...draft, updatedAt: input.updatedAt, exercises } : draft;
+}
+
+export interface TrainingCycleExecutionCaptureSummary {
+  readonly completedReps: number;
+  readonly targetReps: number;
+  readonly completedSets: number;
+  readonly totalSets: number;
+  readonly topKg: number | null;
+}
+
+/** Totales de la captura por serie: las reps de los drops cuentan en el total del ejercicio. */
+export function summarizeTrainingCycleExecutionCapture(
+  plan: CanonicalTrainingCycleExecutionExercisePlan,
+  exercise: TrainingCycleExecutionExerciseDraft,
+): TrainingCycleExecutionCaptureSummary {
+  const draftBySetId = new Map(exercise.sets.map((set) => [set.planSetId, set]));
+  let completedReps = 0;
+  let targetReps = 0;
+  let completedSets = 0;
+  let topKg: number | null = null;
+  for (const setPlan of plan.sets) {
+    targetReps += setPlan.targetReps;
+    for (const dropPlan of setPlan.drops) targetReps += dropPlan.targetReps;
+    const set = draftBySetId.get(setPlan.snapshotId);
+    if (!set?.completed) continue;
+    completedSets += 1;
+    completedReps += parseCompletedReps(set.reps) ?? 0;
+    const kg = parseCompletedKg(set.kg);
+    if (kg !== null && (topKg === null || kg > topKg)) topKg = kg;
+    for (const drop of set.drops) {
+      if (drop.completed) completedReps += parseCompletedReps(drop.reps) ?? 0;
+    }
+  }
+  return { completedReps, targetReps, completedSets, totalSets: plan.sets.length, topKg };
+}
+
+/**
+ * Proyección hacia el registro histórico (un peso por ejercicio + reps por serie): el peso es
+ * la carga más alta de las series completas y una serie incompleta queda vacía.
+ */
+export function projectTrainingCycleCaptureToLegacyDraft(
+  exercise: TrainingCycleExecutionExerciseDraft,
+): LegacyExerciseDraftProjection {
+  let topKg: number | null = null;
+  for (const set of exercise.sets) {
+    if (!set.completed) continue;
+    const kg = parseCompletedKg(set.kg);
+    if (kg !== null && (topKg === null || kg > topKg)) topKg = kg;
+  }
+  return {
+    weight: topKg === null ? "" : formatDecimalEs(topKg),
+    reps: exercise.sets.map((set) => (set.completed ? parseCompletedReps(set.reps) ?? "" : "")),
+  };
+}
+
 function parseCompletedReps(value: string): number | null {
   if (!/^\d+$/.test(value)) return null;
   const parsed = Number(value);
@@ -606,7 +761,7 @@ function parseCompletedReps(value: string): number | null {
 }
 
 function parseCompletedKg(value: string): number | null {
-  const parsed = parseDecimalWeightInput(value);
+  const parsed = parseDecimalWeightInput(stripTrailingDecimalSeparator(value));
   return parsed !== null && parsed >= 0 && parsed <= 99_999.99 ? parsed : null;
 }
 
