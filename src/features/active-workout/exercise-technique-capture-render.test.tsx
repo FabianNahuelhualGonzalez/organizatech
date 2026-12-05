@@ -193,20 +193,19 @@ const pyramidCapture: AdvancedWorkoutCaptureSet[] = [
   { id: "p3", targetKg: 24.5, targetReps: 6, toFailure: false, kg: "", reps: "", completed: false, reachedFailure: false, drops: [] },
 ];
 
-test("la pirámide marca serie hecha y actual, y muestra la diferencia entre series", () => {
+test("la pirámide marca serie hecha y actual, sin etiqueta de diferencia entre series", () => {
   const markup = render({ technique: "ascending", capture: { ...capture, sets: pyramidCapture } });
   for (const copy of [
     "Pirámide ascendente · 3 series",
     "¿Cómo se hace una pirámide ascendente?",
     "✓ Realizado",
     "Serie actual",
-    "↑ +2 kg · −2 reps",
-    "↑ +2,5 kg · −2 reps",
     'placeholder="24,5"',
     'placeholder="6"',
   ]) assert.ok(markup.includes(copy), `falta: ${copy}`);
   assert.match(markup, /data-state="done"[\s\S]*data-state="current"[\s\S]*data-state="pending"/);
   assert.doesNotMatch(markup, /Series normales|Serie final/);
+  assert.doesNotMatch(markup, /[↑↓] [+−]/);
 });
 
 test("el drop set separa series normales de la serie final", () => {
