@@ -3,9 +3,10 @@ import type { ActiveWorkoutSheetGoals } from "@/features/active-workout/model/ac
 
 export interface ExerciseGoalsCardProps {
   goals: ActiveWorkoutSheetGoals;
+  weightLabel?: string;
 }
 
-export function ExerciseGoalsCard({ goals }: ExerciseGoalsCardProps) {
+export function ExerciseGoalsCard({ goals, weightLabel = "PESO" }: ExerciseGoalsCardProps) {
   return (
     <section
       className={styles.sheetGoals}
@@ -36,7 +37,7 @@ export function ExerciseGoalsCard({ goals }: ExerciseGoalsCardProps) {
 
       <div className={styles.sheetGoalsSplit}>
         <div className={styles.sheetGoal} data-complete={goals.weight.complete}>
-          <div><span aria-hidden="true" /><span>PESO</span></div>
+          <div><span aria-hidden="true" /><span>{weightLabel}</span></div>
           <strong>{goals.weight.value}</strong>
           <p>{goals.weight.status}</p>
         </div>

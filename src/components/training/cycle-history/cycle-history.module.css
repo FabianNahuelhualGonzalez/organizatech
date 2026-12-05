@@ -353,3 +353,116 @@
     text-align: left;
   }
 }
+
+.exerciseDetails {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.exerciseDetailsTitle {
+  margin: 0;
+  color: var(--blue-soft);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.exerciseDetailsNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.exerciseDetailsRetry {
+  border: 0;
+  background: none;
+  color: var(--blue-soft);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.exerciseRoutine {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.exerciseRoutineName {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.exerciseItem {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(220, 231, 255, 0.03);
+}
+
+.exerciseItem summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.exerciseItem summary::-webkit-details-marker {
+  display: none;
+}
+
+.exerciseItemName {
+  min-width: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.exerciseItemTop {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.exerciseItemBody {
+  display: grid;
+  gap: 6px;
+  padding: 0 12px 12px;
+  min-width: 0;
+}
+
+.exerciseTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.exerciseTable th {
+  padding-bottom: 4px;
+  color: var(--muted);
+  font-size: 9.5px;
+  text-align: left;
+}
+
+.exerciseTable td {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+
+.exerciseTable th:not(:first-child),
+.exerciseTable td:not(:first-child) {
+  text-align: right;
+}

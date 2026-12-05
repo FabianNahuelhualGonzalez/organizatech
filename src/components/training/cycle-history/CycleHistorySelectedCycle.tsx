@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import type { ReactNode } from "react";
 
 import type { CycleHistoryLoadState } from "@/lib/training/cycle-history/cycle-history-coordinator";
 import {
@@ -24,6 +25,7 @@ export interface CycleHistorySelectedCycleProps {
   onDownloadPdf: () => void;
   isPdfActionBusy?: boolean;
   pdfActionError?: string | null;
+  exerciseDetails?: ReactNode;
 }
 
 // El ciclo seleccionado se expande inline y conserva su posición original en la lista.
@@ -35,6 +37,7 @@ export function CycleHistorySelectedCycle({
   onDownloadPdf,
   isPdfActionBusy = false,
   pdfActionError = null,
+  exerciseDetails = null,
 }: CycleHistorySelectedCycleProps) {
   const detailId = buildCycleHistoryDetailDomId(cycle.cycleId);
   const headingId = buildCycleHistoryHeadingDomId(cycle.cycleId);
@@ -75,6 +78,7 @@ export function CycleHistorySelectedCycle({
         </div>
 
         <CycleHistorySelectedCycleBody detailState={detailState} onRetry={onRetry} />
+        {detailState.status === "ready" ? exerciseDetails : null}
       </div>
     </div>
   );

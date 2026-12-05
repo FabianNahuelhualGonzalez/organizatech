@@ -17,13 +17,29 @@ import {
   getTrainingCycleExecutionExerciseDraft,
   isTrainingCycleExecutionDraftReady,
   isTrainingCycleExecutionExerciseReady,
+  projectTrainingCycleCaptureToLegacyDraft,
+  requiresTrainingCycleSetCapture,
   resolveAdvancedWorkoutVideoReferences,
+  summarizeTrainingCycleExecutionCapture,
   type AdvancedWorkoutExecutionContext,
   type RecordOwnTrainingCycleExecutionPayload,
 } from "@/features/training-cycle-builder/active-workout/model/active-workout-execution";
 import { ScopedTrainingCycleExecutionPayloadOwner } from "@/features/training-cycle-builder/active-workout/model/scoped-training-cycle-execution-payload-owner";
 import type { TrainingCycleRpcSnapshot } from "@/features/training-cycle-builder/data/training-cycle-rpc-types";
-import type { AdvancedWorkoutExecutionIntegration } from "@/lib/training/advanced-workout-execution-contract";
+import type {
+  AdvancedWorkoutExecutionIntegration,
+  AdvancedWorkoutExerciseCapture,
+  AdvancedWorkoutLastExecution,
+} from "@/lib/training/advanced-workout-execution-contract";
+import { formatDecimalEs } from "@/lib/progress/weight-format";
+import {
+  buildCycleExerciseComparisonRows,
+  getCycleExerciseLastTopKg,
+  getCycleExerciseLastTotalReps,
+  type CycleExerciseDetail,
+  type CycleExerciseDetails,
+} from "@/lib/training/cycle-exercise-details";
+import { getOwnCycleExerciseDetails } from "@/lib/training/cycle-exercise-details-repository";
 import type { ExerciseTemplate } from "@/lib/progress/types";
 import type { BrowserStorageScope } from "@/lib/storage/browser-storage";
 import type { ExerciseDraft } from "@/lib/training/training-exercise-draft";
@@ -51,10 +67,32 @@ export interface TrainingCycleActiveWorkoutController {
   readonly syncAfterLegacyCompletion: (capturedScopeKey: string | null) => void;
 }
 
+function toLastExecution(exercise: CycleExerciseDetail | undefined): AdvancedWorkoutLastExecution | null {
+  if (!exercise?.last) return null;
+  return {
+    performedOn: exercise.last.performedOn,
+    rows: buildCycleExerciseComparisonRows(exercise)
+      .filter((row) => row.kind === "drop" || row.last || row.plan)
+      .map((row) => ({
+        key: row.key,
+        kind: row.kind,
+        label: row.kind === "set" ? `S${row.label}` : row.label,
+        value: row.last
+          ? `${row.last.reps} × ${formatDecimalEs(row.last.kg)} kg${row.last.reachedFailure ? " · fallo ✓" : ""}`
+          : "—",
+        reachedFailure: row.last?.reachedFailure ?? false,
+      })),
+    totalReps: getCycleExerciseLastTotalReps(exercise),
+    topKg: getCycleExerciseLastTopKg(exercise),
+  };
+}
+
 export function useTrainingCycleActiveWorkoutController(
   input: TrainingCycleActiveWorkoutControllerInput,
 ): TrainingCycleActiveWorkoutController {
   const { legacyDrafts } = input;
+  const updateLegacyDraftRef = useRef(input.updateLegacyDraft);
+  updateLegacyDraftRef.current = input.updateLegacyDraft;
   const payloadOwnerRef = useRef<ScopedTrainingCycleExecutionPayloadOwner | null>(null);
   if (!payloadOwnerRef.current) {
     payloadOwnerRef.current = new ScopedTrainingCycleExecutionPayloadOwner();
@@ -102,7 +140,32 @@ export function useTrainingCycleActiveWorkoutController(
     exercises: input.exercises,
     legacyDrafts,
   });
-  const { syncLegacyDrafts } = execution;
+  const { syncLegacyDrafts, updateCaptureValue } = execution;
+  // Referencia por serie de la última ejecución del ciclo (sólo lectura y complementaria).
+  const detailsScopeKey = identityScopeKey;
+  const [lastDetails, setLastDetails] = useState<{
+    readonly scopeKey: string;
+    readonly details: CycleExerciseDetails;
+  } | null>(null);
+  const detailsUserId = input.userId;
+  const detailsCycleId = input.snapshot?.cycleId ?? null;
+  useEffect(() => {
+    if (!detailsScopeKey || !detailsUserId || !detailsCycleId) return;
+    let current = true;
+    getOwnCycleExerciseDetails(detailsUserId, detailsCycleId)
+      .then((details) => { if (current) setLastDetails({ scopeKey: detailsScopeKey, details }); })
+      .catch(() => { /* Sin detalle: la hoja conserva el registro histórico actual. */ });
+    return () => { current = false; };
+  }, [detailsCycleId, detailsScopeKey, detailsUserId]);
+  const lastExerciseByLineage = useMemo(() => {
+    const map = new Map<string, CycleExerciseDetail>();
+    if (lastDetails && lastDetails.scopeKey === detailsScopeKey) {
+      for (const item of lastDetails.details.exercises) {
+        if (!map.has(item.lineageId)) map.set(item.lineageId, item);
+      }
+    }
+    return map;
+  }, [detailsScopeKey, lastDetails]);
   const videoReferences = useMemo(
     () => resolveAdvancedWorkoutVideoReferences({
       enabled: input.enabled,
@@ -138,9 +201,62 @@ export function useTrainingCycleActiveWorkoutController(
           execution.draft,
           resolved.plan.snapshotId,
         );
-        exerciseByLegacyId.set(resolved.legacyExercise.id, draft ? {
+        if (!draft) {
+          exerciseByLegacyId.set(resolved.legacyExercise.id, null);
+          continue;
+        }
+        const { legacyExercise, plan: exercisePlan } = resolved;
+        const capture: AdvancedWorkoutExerciseCapture | null = requiresTrainingCycleSetCapture(exercisePlan)
+          ? {
+              sets: exercisePlan.sets.flatMap((setPlan) => {
+                const set = draft.sets.find((item) => item.planSetId === setPlan.snapshotId);
+                if (!set) return [];
+                return [{
+                  id: setPlan.snapshotId,
+                  targetKg: setPlan.targetKg,
+                  targetReps: setPlan.targetReps,
+                  toFailure: setPlan.toFailure,
+                  kg: set.kg,
+                  reps: set.reps,
+                  completed: set.completed,
+                  reachedFailure: set.reachedFailure,
+                  drops: setPlan.drops.flatMap((dropPlan) => {
+                    const drop = set.drops.find((item) => item.planDropId === dropPlan.snapshotId);
+                    return drop ? [{
+                      id: dropPlan.snapshotId,
+                      targetKg: dropPlan.targetKg,
+                      targetReps: dropPlan.targetReps,
+                      kg: drop.kg,
+                      reps: drop.reps,
+                      completed: drop.completed,
+                    }] : [];
+                  }),
+                }];
+              }),
+              summary: summarizeTrainingCycleExecutionCapture(exercisePlan, draft),
+              lastExecution: toLastExecution(lastExerciseByLineage.get(exercisePlan.exerciseLineageId)),
+              updateValue: (setId, dropId, patch) => {
+                const next = updateCaptureValue({
+                  planExerciseId: exercisePlan.snapshotId,
+                  planSetId: setId,
+                  planDropId: dropId,
+                  patch,
+                });
+                const nextExercise = getTrainingCycleExecutionExerciseDraft(next, exercisePlan.snapshotId);
+                if (!nextExercise) return;
+                const projection = projectTrainingCycleCaptureToLegacyDraft(nextExercise);
+                updateLegacyDraftRef.current(legacyExercise, {
+                  weight: projection.weight,
+                  reps: [...projection.reps],
+                });
+              },
+            }
+          : null;
+        exerciseByLegacyId.set(legacyExercise.id, {
           isReady: isTrainingCycleExecutionExerciseReady(draft),
-        } : null);
+          technique: exercisePlan.technique,
+          capture,
+        });
       }
     }
     const videoReferenceByLegacyId = new Map(videoReferences.map((reference) => [
@@ -170,7 +286,15 @@ export function useTrainingCycleActiveWorkoutController(
         ) : null;
       },
     };
-  }, [execution, input.exercises, onPayloadReady, payload, videoReferences]);
+  }, [
+    execution,
+    input.exercises,
+    lastExerciseByLineage,
+    onPayloadReady,
+    payload,
+    updateCaptureValue,
+    videoReferences,
+  ]);
 
   const [syncScopeKey, setSyncScopeKey] = useState<string | null>(null);
   const syncIdentityRef = useRef<string | null>(null);
