@@ -77,15 +77,6 @@ function formatSigned(value: number, unit: string) {
   return `${sign}${formatDecimalEs(Math.abs(value))} ${unit}`;
 }
 
-/** Diferencia entre una serie de pirámide y la anterior: "↑ +2 kg · −2 reps". */
-function formatPyramidDelta(previous: AdvancedWorkoutCaptureSet, current: AdvancedWorkoutCaptureSet) {
-  const kgDiff = current.targetKg - previous.targetKg;
-  const repsDiff = previous.toFailure || current.toFailure ? null : current.targetReps - previous.targetReps;
-  if (kgDiff === 0 && !repsDiff) return null;
-  const arrow = kgDiff > 0 ? "↑" : kgDiff < 0 ? "↓" : "=";
-  return `${arrow} ${formatSigned(kgDiff, "kg")}${repsDiff ? ` · ${formatSigned(repsDiff, "reps")}` : ""}`;
-}
-
 /** Separadores del drop set: series normales y serie(s) final(es) con bajadas. */
 function buildDropSetSections(technique: AdvancedWorkoutTechnique | null, sets: readonly AdvancedWorkoutCaptureSet[]) {
   const sections = new Map<number, { text: string; tone: "neutral" | "drop" }>();
@@ -221,7 +212,6 @@ export function ExerciseRegistrationSheet({
   const technique = techniqueCapture?.technique ?? null;
   const currentSetIndex = capture ? capture.sets.findIndex((set) => !isCaptureSetDone(set)) : -1;
   const sections = buildDropSetSections(technique, capture?.sets ?? []);
-  const showPyramidDelta = technique === "ascending" || technique === "descending";
   const suggestedWeight = performanceStatus === "ready" ? getLastRecordedWeight(latestExercisePerformance) : null;
   const columns = getActiveWorkoutSeriesColumns(exercise.targetSets);
   const hasTwoRows = exercise.targetSets > columns;
@@ -330,9 +320,6 @@ export function ExerciseRegistrationSheet({
                   {capture.sets.map((set, setIndex) => {
                     const setState = getCaptureSetState(set, setIndex, currentSetIndex);
                     const sectionLabel = sections.get(setIndex) ?? null;
-                    const delta = showPyramidDelta && setIndex > 0
-                      ? formatPyramidDelta(capture.sets[setIndex - 1], set)
-                      : null;
                     const kgField = (
                       <label className={styles.workoutTechniqueField}>
                         <small aria-hidden="true">KG</small>
@@ -373,7 +360,6 @@ export function ExerciseRegistrationSheet({
                             {sectionLabel.text}
                           </p>
                         ) : null}
-                        {delta ? <p className={styles.workoutTechniqueDelta}>{delta}</p> : null}
                         {set.drops.length === 0 ? (
                           <fieldset className={styles.workoutTechniqueSet} data-state={setState}>
                             <legend className={styles.srOnly}>Serie {setIndex + 1}</legend>
