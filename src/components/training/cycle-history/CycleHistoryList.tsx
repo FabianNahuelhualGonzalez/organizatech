@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { CycleHistoryLoadState } from "@/lib/training/cycle-history/cycle-history-coordinator";
 import type { CycleHistoryCardViewModel } from "@/lib/training/cycle-history/cycle-history-view-model";
 
@@ -16,6 +17,7 @@ export interface CycleHistoryListProps {
   onDownloadPdf: (cycleId: string) => void;
   isPdfActionBusy?: boolean;
   pdfActionError?: string | null;
+  renderExerciseDetails?: (cycleId: string) => ReactNode;
 }
 
 /**
@@ -35,6 +37,7 @@ export function CycleHistoryList({
   onDownloadPdf,
   isPdfActionBusy = false,
   pdfActionError = null,
+  renderExerciseDetails,
 }: CycleHistoryListProps) {
   return (
     <ul className={styles.historyLayout}>
@@ -51,6 +54,7 @@ export function CycleHistoryList({
                 onDownloadPdf={() => onDownloadPdf(cycle.cycleId)}
                 isPdfActionBusy={isPdfActionBusy}
                 pdfActionError={pdfActionError}
+                exerciseDetails={renderExerciseDetails?.(cycle.cycleId) ?? null}
               />
             ) : (
               <CycleHistoryCompactCycle cycle={cycle} onToggle={() => onToggleCycle(cycle.cycleId)} />

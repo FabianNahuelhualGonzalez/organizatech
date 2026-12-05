@@ -449,3 +449,49 @@ function buildWeightStatus(input: {
     ? `${formatDecimalEs(Math.abs(input.difference))} kg bajo el último registro`
     : `Faltan ${formatDecimalEs(Math.abs(input.difference))} kg`;
 }
+
+export type ActiveWorkoutTechnique = "linear" | "ascending" | "descending" | "drop_set" | "failure";
+
+const TECHNIQUE_LABELS: Readonly<Record<Exclude<ActiveWorkoutTechnique, "linear">, { short: string; long: string }>> = {
+  ascending: { short: "Pirámide ↑", long: "Pirámide ascendente" },
+  descending: { short: "Pirámide ↓", long: "Pirámide descendente" },
+  drop_set: { short: "Drop set", long: "Drop set" },
+  failure: { short: "Al fallo", long: "Al fallo" },
+};
+
+/** Etiqueta visible de la técnica; los ejercicios lineales no muestran indicador. */
+export function getActiveWorkoutTechniqueLabel(technique: ActiveWorkoutTechnique | null | undefined) {
+  return technique && technique !== "linear" ? TECHNIQUE_LABELS[technique] : null;
+}
+
+export function formatActiveWorkoutCaptureTarget(input: {
+  targetKg: number;
+  targetReps: number;
+  toFailure: boolean;
+}) {
+  return input.toFailure
+    ? `${formatDecimalEs(input.targetKg)} kg · al fallo`
+    : `${formatDecimalEs(input.targetKg)} kg × ${input.targetReps}`;
+}
+
+/**
+ * En la captura por serie el total de repeticiones incluye los drops; peso y series siguen
+ * saliendo de la proyección histórica (peso más alto + reps por serie principal).
+ */
+export function applyActiveWorkoutCaptureGoals(
+  goals: ActiveWorkoutSheetGoals,
+  summary: { completedReps: number; targetReps: number },
+): ActiveWorkoutSheetGoals {
+  const target = Math.max(0, summary.targetReps);
+  const completed = Math.max(0, summary.completedReps);
+  return {
+    ...goals,
+    totalReps: completed,
+    targetTotalReps: target,
+    progressPercent: target > 0
+      ? Math.min(100, Math.max(0, Math.round((completed / target) * 100)))
+      : 0,
+    repsComplete: completed >= target,
+    repsMessage: buildRepetitionsMessage(completed - target),
+  };
+}

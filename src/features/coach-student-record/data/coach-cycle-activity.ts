@@ -1,4 +1,5 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { parseCycleExerciseDetails } from "@/lib/training/cycle-exercise-details";
 import { getCoachStudentRecordGateway } from "./coach-student-record-gateway";
 
 const uuid = (v: unknown): v is string => typeof v === "string"
@@ -109,4 +110,8 @@ export async function listCoachCycleSessions(coachId: string, episodeId: string,
     || !Number.isInteger(offset) || offset < 0 || offset > 10000) throw new Error("Página inválida");
   return parseSessions(await call(coachId, "list_own_coach_student_cycle_sessions",
     { p_episode_id: episodeId, p_cycle_id: cycleId, p_limit: limit, p_offset: offset }), limit);
+}
+export async function getCoachCycleExerciseDetails(coachId: string, episodeId: string, cycleId: string) {
+  return parseCycleExerciseDetails(await call(coachId, "get_own_coach_student_cycle_exercise_details",
+    { p_episode_id: episodeId, p_cycle_id: cycleId }), cycleId);
 }

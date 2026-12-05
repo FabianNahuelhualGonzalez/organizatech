@@ -744,6 +744,34 @@
   white-space: nowrap;
 }
 
+.guidedExerciseText {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guidedExerciseText > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guidedTechniqueChip {
+  flex: none;
+  border: 1px solid var(--active-workout-line);
+  border-radius: 6px;
+  padding: 1px 5px;
+  color: var(--active-workout-text-secondary);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.guidedExerciseRow[aria-selected="true"] .guidedTechniqueChip {
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
 .guidedRowCheck {
   width: 11px;
   flex: 0 0 11px;
@@ -1156,6 +1184,108 @@
   outline: none;
 }
 
+.workoutTechniqueCapture {
+  display: grid;
+  gap: 6px;
+}
+
+.workoutTechniqueRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 60px;
+  align-items: center;
+  gap: 6px;
+}
+
+.workoutTechniqueRow[data-heading="true"] {
+  color: var(--active-workout-text-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.workoutTechniqueSet {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid var(--active-workout-line-soft);
+  border-radius: 11px;
+  padding: 8px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.workoutTechniqueSet[data-filled="true"] {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(74, 222, 128, 0.06);
+}
+
+.workoutTechniqueTarget {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.workoutTechniqueTarget strong {
+  flex: none;
+  color: #fff;
+  font-weight: 700;
+}
+
+.workoutTechniqueTarget span {
+  overflow: hidden;
+  color: var(--active-workout-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workoutTechniqueInput {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid var(--active-workout-line);
+  border-radius: 9px;
+  color: #fff;
+  background: transparent;
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.workoutTechniqueInput:focus {
+  border-color: var(--active-workout-accent);
+  outline: 2px solid rgba(143, 178, 255, 0.65);
+  outline-offset: 1px;
+}
+
+.workoutTechniqueDrop {
+  margin-left: 12px;
+  border-left: 2px solid var(--active-workout-line);
+  padding-left: 8px;
+}
+
+.workoutTechniqueDrop[data-filled="true"] {
+  border-left-color: var(--active-workout-success);
+}
+
+.workoutTechniqueFailure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--active-workout-text-secondary);
+  font-size: 12px;
+}
+
+.workoutTechniqueFailure input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--active-workout-accent);
+}
+
 .sheetGoals {
   overflow: hidden;
   border: 1px solid var(--active-workout-line-soft);
@@ -1545,4 +1675,21 @@
     scroll-behavior: auto;
     transition: none;
   }
+}
+
+.sheetHistoryRow[data-kind="drop"] span,
+.sheetHistoryRow[data-kind="drop"] strong {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 10.5px;
+}
+
+.sheetHistoryRow[data-kind="drop"] span {
+  padding-left: 12px;
+}
+
+.sheetHistoryTotal {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 11px;
+  font-weight: 700;
 }

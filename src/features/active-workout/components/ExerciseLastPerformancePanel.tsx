@@ -6,6 +6,8 @@ import {
 import type { ActiveWorkoutHistoryPublicationStatus } from "@/features/active-workout/model/active-workout-history-prefetch-controller";
 import type { ExerciseLastObservationPresentation } from "@/lib/training/exercise-last-observation-presentation";
 import type { ExerciseLastPerformancePresentation } from "@/lib/training/exercise-last-performance-presentation";
+import type { AdvancedWorkoutLastExecution } from "@/lib/training/advanced-workout-execution-contract";
+import { formatDecimalEs } from "@/lib/progress/weight-format";
 
 export interface ExerciseLastPerformancePanelProps {
   presentation: ExerciseLastPerformancePresentation;
@@ -18,7 +20,11 @@ export interface ExerciseLastPerformancePanelProps {
   openPanel: ActiveWorkoutSheetPanel | null;
   onTogglePanel: (panel: ActiveWorkoutSheetPanel) => void;
   retryExerciseHistory: () => void;
+  /** Última ejecución por serie (drops y fallo) de un ejercicio con técnica. */
+  techniqueLastExecution?: AdvancedWorkoutLastExecution | null;
 }
+
+const formatPerformedOn = (value: string) => value.split("-").reverse().join("-");
 
 /**
  * Presenta las dos referencias auxiliares de la hoja. El estado del acordeón pertenece a
@@ -36,6 +42,7 @@ export function ExerciseLastPerformancePanel({
   openPanel,
   onTogglePanel,
   retryExerciseHistory,
+  techniqueLastExecution = null,
 }: ExerciseLastPerformancePanelProps) {
   const observationFieldId = `exercise-observation-${exerciseId}`;
   const observationHintId = `${observationFieldId}-hint`;
@@ -84,7 +91,27 @@ export function ExerciseLastPerformancePanel({
           aria-label="Registro de la semana pasada"
           aria-live="polite"
         >
-          {historyStatus === "idle" ? (
+          {techniqueLastExecution ? (
+            <>
+              <p className={styles.sheetHistoryDate}>
+                ÚLTIMO REGISTRO · {formatPerformedOn(techniqueLastExecution.performedOn)}
+              </p>
+              <div className={styles.sheetHistoryRows}>
+                {techniqueLastExecution.rows.map((row) => (
+                  <div className={styles.sheetHistoryRow} data-kind={row.kind} key={row.key}>
+                    <span>{row.label}</span>
+                    <strong>{row.value}</strong>
+                  </div>
+                ))}
+              </div>
+              <p className={styles.sheetHistoryTotal}>
+                Total con drops: {techniqueLastExecution.totalReps} reps
+                {techniqueLastExecution.topKg !== null
+                  ? ` · máx. ${formatDecimalEs(techniqueLastExecution.topKg)} kg`
+                  : ""}
+              </p>
+            </>
+          ) : historyStatus === "idle" ? (
             <p className={styles.sheetHistoryEmpty}>
               Registro anterior no disponible todavía.
             </p>

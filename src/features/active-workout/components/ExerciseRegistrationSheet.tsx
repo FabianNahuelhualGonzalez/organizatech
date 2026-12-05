@@ -15,7 +15,10 @@ import { useVisualViewportInsets } from "@/ui/overlays/use-visual-viewport-inset
 import { ExerciseGoalsCard } from "@/features/active-workout/components/ExerciseGoalsCard";
 import { ExerciseLastPerformancePanel } from "@/features/active-workout/components/ExerciseLastPerformancePanel";
 import {
+  applyActiveWorkoutCaptureGoals,
   buildActiveWorkoutSheetGoals,
+  formatActiveWorkoutCaptureTarget,
+  getActiveWorkoutTechniqueLabel,
   getLastRecordedWeight,
   getActiveWorkoutSeriesColumns,
   type ActiveWorkoutRegistrationCommit,
@@ -24,6 +27,10 @@ import {
 import type { ActiveWorkoutHistoryPublicationStatus } from "@/features/active-workout/model/active-workout-history-prefetch-controller";
 import { formatDecimalEs } from "@/lib/progress/weight-format";
 import type { ExerciseTemplate } from "@/lib/progress/types";
+import type {
+  AdvancedWorkoutExerciseCapture,
+  AdvancedWorkoutTechnique,
+} from "@/lib/training/advanced-workout-execution-contract";
 import type { ExerciseLastObservationPresentation } from "@/lib/training/exercise-last-observation-presentation";
 import type { ExerciseLastPerformancePresentation, ExerciseLastPerformancePresentationInput } from "@/lib/training/exercise-last-performance-presentation";
 import type { ExerciseDraft } from "@/lib/training/training-exercise-draft";
@@ -64,6 +71,11 @@ export interface ExerciseRegistrationSheetProps {
   onCommitRegistration: (action: ActiveWorkoutRegistrationCommit) => void;
   onClose: () => void;
   videoReference?: ReactNode;
+  /** Captura serie por serie de un ejercicio con técnica; ausente en ejercicios lineales. */
+  techniqueCapture?: {
+    technique: AdvancedWorkoutTechnique;
+    capture: AdvancedWorkoutExerciseCapture;
+  } | null;
 }
 
 export function ExerciseRegistrationSheet({
@@ -88,12 +100,16 @@ export function ExerciseRegistrationSheet({
   onCommitRegistration,
   onClose,
   videoReference,
+  techniqueCapture = null,
 }: ExerciseRegistrationSheetProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const weightInputRef = useRef<HTMLInputElement>(null);
   const titleId = `exercise-sheet-title-${exercise.id}`;
   const descriptionId = `exercise-sheet-description-${exercise.id}`;
-  const goals = buildActiveWorkoutSheetGoals(exercise, draft, performanceStatus === "ready" ? latestExercisePerformance : null);
+  const capture = techniqueCapture?.capture ?? null;
+  const techniqueLabel = techniqueCapture ? getActiveWorkoutTechniqueLabel(techniqueCapture.technique) : null;
+  const legacyGoals = buildActiveWorkoutSheetGoals(exercise, draft, performanceStatus === "ready" ? latestExercisePerformance : null);
+  const goals = capture ? applyActiveWorkoutCaptureGoals(legacyGoals, capture.summary) : legacyGoals;
   const suggestedWeight = performanceStatus === "ready" ? getLastRecordedWeight(latestExercisePerformance) : null;
   const columns = getActiveWorkoutSeriesColumns(exercise.targetSets);
   const hasTwoRows = exercise.targetSets > columns;
@@ -138,6 +154,8 @@ export function ExerciseRegistrationSheet({
 
   const registerLabel = goals.canRegister
     ? draft.registered ? "Actualizar registro" : "Registrar y cerrar"
+    : capture
+      ? goals.filledSets === 0 ? "Anota al menos una serie" : "Completa las series"
     : goals.weightError === "missing"
       ? "Anota el peso"
       : goals.weightError === "invalid"
@@ -175,7 +193,9 @@ export function ExerciseRegistrationSheet({
             </div>
             <h2 id={titleId} title={exercise.name}>{exercise.name}</h2>
             <p id={descriptionId}>
-              Objetivo {exercise.targetSets} × {exercise.targetReps}{exercise.baseWeight > 0 ? ` × ${formatDecimalEs(exercise.baseWeight)} kg` : ""}
+              {capture
+                ? `${techniqueLabel?.long ?? "Por serie"} · ${capture.sets.length} ${capture.sets.length === 1 ? "serie" : "series"}`
+                : `Objetivo ${exercise.targetSets} × ${exercise.targetReps}${exercise.baseWeight > 0 ? ` × ${formatDecimalEs(exercise.baseWeight)} kg` : ""}`}
             </p>
           </div>
           <button className={styles.workoutSheetClose} type="button" aria-label="Cerrar" onClick={onClose}>
@@ -185,52 +205,138 @@ export function ExerciseRegistrationSheet({
 
         <div className={styles.workoutSheetBody}>
           {videoReference ?? null}
-          <div className={styles.workoutCapture} data-rows={hasTwoRows ? "2" : "1"}>
-            <label className={styles.workoutWeightField}>
-              <span>KG</span>
-              <span className={styles.workoutWeightInput}>
-                <input
-                  ref={weightInputRef}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder={formatDecimalEs(suggestedWeight ?? exercise.baseWeight)}
-                  value={draft.weight}
-                  onChange={(event) => onWeightChange(event.target.value)}
-                />
-                <span aria-hidden="true">kg</span>
-              </span>
-            </label>
-
-            <fieldset className={styles.workoutSeriesField}>
-              <legend>
-                <span>Repeticiones por serie</span>
-                <span>{goals.filledSets}/{exercise.targetSets}</span>
-              </legend>
-              <div className={styles.workoutSeriesGrid} style={seriesGridStyle}>
-                {draft.reps.map((repetitions, index) => {
-                  const isFilled = repetitions !== "";
-                  return (
-                    <label className={styles.workoutSeriesInput} data-filled={isFilled} key={index}>
-                      <span>S{index + 1}</span>
-                      <input
-                        type="number"
-                        min={0}
-                        step={1}
-                        inputMode="numeric"
-                        placeholder="–"
-                        value={repetitions}
-                        aria-label={`Repeticiones de la serie ${index + 1} de ${exercise.targetSets}`}
-                        onChange={(event) => onRepetitionsChange(index, event.target.value)}
-                      />
-                    </label>
-                  );
-                })}
+          {capture ? (
+            <div className={styles.workoutTechniqueCapture}>
+              <div className={styles.workoutTechniqueRow} data-heading="true" aria-hidden="true">
+                <span>Serie · objetivo</span>
+                <span>KG</span>
+                <span>Reps</span>
               </div>
-            </fieldset>
-          </div>
+              {capture.sets.map((set, setIndex) => (
+                <fieldset className={styles.workoutTechniqueSet} data-filled={set.completed} key={set.id}>
+                  <legend className={styles.srOnly}>Serie {setIndex + 1}</legend>
+                  <div className={styles.workoutTechniqueRow}>
+                    <span className={styles.workoutTechniqueTarget}>
+                      <strong>S{setIndex + 1}</strong>
+                      <span>{formatActiveWorkoutCaptureTarget(set)}</span>
+                    </span>
+                    <input
+                      className={styles.workoutTechniqueInput}
+                      ref={setIndex === 0 ? weightInputRef : undefined}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      placeholder="–"
+                      value={set.kg}
+                      aria-label={`KG de la serie ${setIndex + 1}`}
+                      onChange={(event) => capture.updateValue(set.id, null, { kg: event.target.value })}
+                    />
+                    <input
+                      className={styles.workoutTechniqueInput}
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      placeholder="–"
+                      value={set.reps}
+                      aria-label={`Repeticiones de la serie ${setIndex + 1}`}
+                      onChange={(event) => capture.updateValue(set.id, null, { reps: event.target.value })}
+                    />
+                  </div>
+                  {set.toFailure ? (
+                    <label className={styles.workoutTechniqueFailure}>
+                      <input
+                        type="checkbox"
+                        checked={set.reachedFailure}
+                        disabled={!set.completed}
+                        onChange={(event) => capture.updateValue(set.id, null, {
+                          reachedFailure: event.target.checked,
+                        })}
+                      />
+                      Llegué al fallo
+                    </label>
+                  ) : null}
+                  {set.drops.map((drop, dropIndex) => (
+                    <div className={styles.workoutTechniqueDrop} data-filled={drop.completed} key={drop.id}>
+                      <div className={styles.workoutTechniqueRow}>
+                        <span className={styles.workoutTechniqueTarget}>
+                          <span>↓ Drop {dropIndex + 1} · {formatDecimalEs(drop.targetKg)} × {drop.targetReps}</span>
+                        </span>
+                        <input
+                          className={styles.workoutTechniqueInput}
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="–"
+                          value={drop.kg}
+                          aria-label={`KG del drop ${dropIndex + 1} de la serie ${setIndex + 1}`}
+                          onChange={(event) => capture.updateValue(set.id, drop.id, { kg: event.target.value })}
+                        />
+                        <input
+                          className={styles.workoutTechniqueInput}
+                          type="number"
+                          min={0}
+                          step={1}
+                          inputMode="numeric"
+                          placeholder="–"
+                          value={drop.reps}
+                          aria-label={`Repeticiones del drop ${dropIndex + 1} de la serie ${setIndex + 1}`}
+                          onChange={(event) => capture.updateValue(set.id, drop.id, { reps: event.target.value })}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.workoutCapture} data-rows={hasTwoRows ? "2" : "1"}>
+              <label className={styles.workoutWeightField}>
+                <span>KG</span>
+                <span className={styles.workoutWeightInput}>
+                  <input
+                    ref={weightInputRef}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder={formatDecimalEs(suggestedWeight ?? exercise.baseWeight)}
+                    value={draft.weight}
+                    onChange={(event) => onWeightChange(event.target.value)}
+                  />
+                  <span aria-hidden="true">kg</span>
+                </span>
+              </label>
 
-          <ExerciseGoalsCard goals={goals} />
+              <fieldset className={styles.workoutSeriesField}>
+                <legend>
+                  <span>Repeticiones por serie</span>
+                  <span>{goals.filledSets}/{exercise.targetSets}</span>
+                </legend>
+                <div className={styles.workoutSeriesGrid} style={seriesGridStyle}>
+                  {draft.reps.map((repetitions, index) => {
+                    const isFilled = repetitions !== "";
+                    return (
+                      <label className={styles.workoutSeriesInput} data-filled={isFilled} key={index}>
+                        <span>S{index + 1}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          inputMode="numeric"
+                          placeholder="–"
+                          value={repetitions}
+                          aria-label={`Repeticiones de la serie ${index + 1} de ${exercise.targetSets}`}
+                          onChange={(event) => onRepetitionsChange(index, event.target.value)}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+          )}
+
+          <ExerciseGoalsCard goals={goals} weightLabel={capture ? "PESO MÁX." : "PESO"} />
 
           <ExerciseLastPerformancePanel
             presentation={performancePresentation}
@@ -243,6 +349,7 @@ export function ExerciseRegistrationSheet({
             openPanel={openReferencePanel}
             onTogglePanel={onToggleReferencePanel}
             retryExerciseHistory={retryExerciseHistory}
+            techniqueLastExecution={capture?.lastExecution ?? null}
           />
         </div>
 

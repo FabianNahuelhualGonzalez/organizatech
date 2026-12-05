@@ -917,7 +917,7 @@ assert.match(files.sheetBoundary, /normalizeExerciseDraft\(activeExercise, draft
 assert.match(files.sheetBoundary, /createActiveWorkoutRegistrationCommit\(activeExercise, draft\)/);
 assert.match(files.sheetBoundary, /saveCompletedTrainingStatus === "error"/);
 assert.match(files.sheetBoundary, /retrySaveCompletedTraining/);
-assert.match(files.registrationSheet, /<ExerciseGoalsCard goals=\{goals\} \/>/);
+assert.match(files.registrationSheet, /<ExerciseGoalsCard goals=\{goals\} weightLabel=\{capture \? "PESO MÁX\." : "PESO"\} \/>/);
 assert.match(files.registrationSheet, /<ExerciseLastPerformancePanel/);
 assert.match(files.registrationSheet, /inputMode="decimal"/);
 assert.match(files.registrationSheet, /onCommitRegistration\(registrationCommit\)/);
